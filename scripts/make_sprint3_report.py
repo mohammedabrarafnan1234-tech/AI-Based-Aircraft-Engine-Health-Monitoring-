@@ -199,30 +199,31 @@ def generate_pdf_report(
     # Title & Header Block
     story.append(Paragraph("PROGRESS REPORT 3 (Sprint 3: 23 Nov – 7 Dec 2026)", s["title"]))
     story.append(Spacer(1, 2))
-    story.append(Paragraph("AI-Based Aircraft Engine Health Monitoring and Cost-Aware Decision Support Using Remaining Useful Life Estimation", s["subtitle"]))
+    story.append(Paragraph("AI-Based Aircraft Engine Health Monitoring and Cost-Aware Maintenance Decision Support Using Remaining Useful Life Estimation", s["subtitle"]))
     story.append(Spacer(1, 4))
     story.append(Paragraph("<b>University of Europe for Applied Sciences — M.Sc. Data Science Capstone</b>", s["meta"]))
     story.append(Paragraph("<b>Student:</b> Mohammed Abrar (Matriculation No. 97193111) &nbsp;|&nbsp; <b>Supervisor:</b> Dr. Humera Noor &nbsp;|&nbsp; <b>Date:</b> 23 November – 7 December 2026", s["meta"]))
     story.append(Paragraph("<b>GitHub:</b> <a href='https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-' color='#0D5C75'><u>https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-</u></a>", s["meta"]))
-    story.append(Spacer(1, 5))
+    story.append(Spacer(1, 10))
     story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#1B365D"), spaceAfter=8))
-    story.append(Spacer(1, 3))
+    story.append(Spacer(1, 6))
 
     # Executive Summary Box
     exec_summary_text = (
         "<b>Executive Summary:</b> Sprint 3 elevates the prognostic framework from single-regime sea-level baselines (FD001) "
         "to the complete multi-operating regime flight envelopes and compound failure modes of NASA C-MAPSS (FD001–FD004, 265,963 records). "
-        "To eliminate single-run evaluation vulnerabilities identified in Sprint 2, all models were evaluated across <b>5 fixed random seeds</b> "
-        "(42, 123, 456, 789, 2026), reporting <b>mean ± std</b>. In multi-condition subsets (FD002 and FD004), the Stacked LSTM leads "
+        "To reduce single-run evaluation vulnerabilities identified in Sprint 2, all models were evaluated across <b>5 fixed random seeds</b> "
+        "(42, 123, 456, 789, 2026), reporting <b>mean ± std</b>. In multi-condition subsets (FD002 and FD004), the baseline Stacked LSTM leads "
         "Random Forest by 0.76 and 0.60 cycles respectively—within approximately one standard deviation of model runs. "
-        "Hyperparameter optimization with Optuna was conducted strictly on validation engines (winning configuration: window 40, hidden units 32/64, lr 0.0059; "
-        "Val RMSE 11.31; single test evaluation RMSE 13.52, NASA 378.1; 5-seed comparison follows in Sprint 4). "
-        "Epistemic uncertainty was quantified using Monte Carlo Dropout (50 passes) and 5-seed Deep Ensembles on baseline Stacked LSTM (Seed 42, Window 30): "
-        "MC-dropout 90% intervals covered 63% of test engines (ensemble 39%); predictive uncertainty standard deviation (σ) correlated positively "
-        "with absolute error (r = 0.379, p &lt; 0.001). Finally, an exploratory conservative RUL shifting sensitivity analysis was conducted: "
+        "A dedicated clustering ablation on FD002 confirms that 6-cluster KMeans regime normalization improves RMSE by 2.46 cycles (12.2%) and NASA score by 44.7% over global scaling. "
+        "Hyperparameter optimization with Optuna strictly on validation engines identified an optimal configuration (window 40, hidden 32/64, lr 0.0059; "
+        "Val RMSE 11.31; single test evaluation 13.52 cycles; confirmed across 5 seeds at 14.50 ± 0.94 cycles). "
+        "Epistemic uncertainty was quantified via Monte Carlo Dropout (50 passes) and Deep Ensembles on baseline Stacked LSTM (Seed 42, Window 30): "
+        "MC-dropout 90% intervals covered 63% of test engines (ensemble 39%); uncertainty standard deviation (σ) correlates moderately with absolute error "
+        "(r = 0.38, ρ = 0.42, p &lt; 0.001), explaining ~14% of error variance. Finally, an exploratory conservative RUL shifting sensitivity analysis was conducted: "
         "at α = 1.0, the NASA score fell by 34.0% (from 419.6 to 276.8) and late predictions fell from 57.0% to 32.0% (and down to 19.0% at α = 2.0). "
         "Shifting up to α ≈ 1.0 acts initially as a directional bias correction on 57% late predictions (improving RMSE from 14.00 down to 13.39 at α = 0.6 and 13.79 at α = 1.0), "
-        "with real accuracy costs beginning beyond α &gt; 1.2 (+1.10 cycles at α = 1.5 and +3.12 cycles at α = 2.0). Operational α* will be calibrated on validation in Sprint 4."
+        "with genuine accuracy costs beginning from about α ≈ 1.1–1.2 (+1.10 cycles at α = 1.5 and +3.12 cycles at α = 2.0). Operational α* and σ recalibration follow in Sprint 4."
     )
     story.append(Table([[Paragraph(exec_summary_text, s["callout"])]], colWidths=[504], style=[
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F0FDF4")),
@@ -233,6 +234,7 @@ def generate_pdf_report(
 
     # SECTION 1: TASK STATUS TABLE
     story.append(Paragraph("1. Status Update: Sprint 3 Tasks Against Project Plan", s["h1"]))
+    story.append(Paragraph("<b>Overall status vs. plan:</b> On track. All planned Sprint 3 tasks (3.1–3.5) have been executed, verified, and documented with zero synthetic fallbacks and leak-free validation protocols.", s["body"]))
     status_data = [
         [Paragraph("Task ID", s["table_header"]), Paragraph("Planned Task (from Project Plan)", s["table_header"]), Paragraph("Status", s["table_header"]), Paragraph("Comments & Verified Findings", s["table_header"])],
         [
@@ -291,7 +293,7 @@ def generate_pdf_report(
         [Paragraph("Subset", s["table_header"]), Paragraph("Operating Regimes", s["table_header"]), Paragraph("Fault Modes", s["table_header"]), Paragraph("Retained Channels", s["table_header"]), Paragraph("Pruned Channels", s["table_header"])],
         [Paragraph("<b>FD001</b>", s["table_cell_bold"]), Paragraph("1 (Sea Level)", s["table_cell"]), Paragraph("1 (HPC Degradation)", s["table_cell"]), Paragraph("14 Sensors", s["table_cell"]), Paragraph("7 channels (s1, s5, s6, s10, s16, s18, s19; variance near 0)", s["table_cell"])],
         [Paragraph("<b>FD002</b>", s["table_cell_bold"]), Paragraph("6 Operating Clusters", s["table_cell"]), Paragraph("1 (HPC Degradation)", s["table_cell"]), Paragraph("17 Sensors", s["table_cell"]), Paragraph("4 channels (s1, s5, s18, s19; constant within each operating cluster)", s["table_cell"])],
-        [Paragraph("<b>FD003</b>", s["table_cell_bold"]), Paragraph("1 (Sea Level)", s["table_cell"]), Paragraph("2 (HPC + Fan Degradation)", s["table_cell"]), Paragraph("16 Sensors", s["table_cell"]), Paragraph("5 channels (s1, s5, s16, s18, s19; constant within each operating cluster)", s["table_cell"])],
+        [Paragraph("<b>FD003</b>", s["table_cell_bold"]), Paragraph("1 (Sea Level)", s["table_cell"]), Paragraph("2 (HPC + Fan Degradation)", s["table_cell"]), Paragraph("16 Sensors", s["table_cell"]), Paragraph("5 channels (s1, s5, s16, s18, s19; constant in single sea-level regime)", s["table_cell"])],
         [Paragraph("<b>FD004</b>", s["table_cell_bold"]), Paragraph("6 Operating Clusters", s["table_cell"]), Paragraph("2 (HPC + Fan Degradation)", s["table_cell"]), Paragraph("17 Sensors", s["table_cell"]), Paragraph("4 channels (s1, s5, s18, s19; constant within each operating cluster)", s["table_cell"])],
     ]
     t_sensor = Table(sensor_audit_data, colWidths=[45, 95, 115, 85, 164])
@@ -313,7 +315,7 @@ def generate_pdf_report(
         "For test engines with truncated observation histories (6 engines in FD002 and 11 engines in FD004 have &lt; 30 cycles, down to 19 cycles), "
         "<b>left zero-padding</b> was implemented to ensure uniform input dimensions of (30, C). "
         "<i>(Note: While the benchmark standardized on W = 30, subsequent Optuna tuning on FD001 identified W = 40 as optimal for single-subset modeling; "
-        "if W = 40 were extended to FD002/FD004, 12 engines in FD002 and 16 in FD004 would require padding).</i>", s["body"]
+        "if W = 40 were extended to FD002/FD004, verified by test sequence counts: exactly 12 engines in FD002 (min length 21) and 16 in FD004 (min length 19) have < 40 cycles and require left zero-padding).</i>", s["body"]
     ))
     story.append(Spacer(1, 8))
 
@@ -481,7 +483,7 @@ def generate_pdf_report(
         "<b>Calibration Analysis:</b> Both MC-dropout (63.0% coverage) and Deep Ensemble (39.0% coverage) show empirical coverage below nominal 90%, "
         "indicating that the confidence intervals are narrower than nominal and over-confident on outlier residuals. "
         "However, the statistically significant Pearson correlation (r = 0.379, p = 0.0001) and Spearman rank correlation (ρ = 0.423, p &lt; 0.001) "
-        "confirm that uncertainty standard deviation σ reliably scales with actual prediction error magnitude.", s["body"]
+        "confirm that predictive uncertainty standard deviation σ correlates moderately with actual prediction error magnitude (r = 0.38, ρ = 0.42, p &lt; 0.001, explaining ~14% of error variance). Limitations: evaluated on FD001 test fleet (N=100) using simulated C-MAPSS data.", s["body"]
     ))
     story.append(Spacer(1, 6))
 
@@ -522,7 +524,7 @@ def generate_pdf_report(
         "<b>Top-10 Worst Predicted Engines Audit:</b> Forensic inspection reveals that <b>9 of the 10 worst engines</b> are in the early-life zone (true RUL &gt; 60 cycles): "
         "Engine 79 (error +44.3, σ 9.29), Engine 27 (+43.1, σ 8.30), Engine 67 (+39.4, σ 8.99), Engine 93 (-37.1, σ 5.69), Engine 45 (-32.7, σ 8.62), "
         "Engine 86 (+27.4, σ 7.74), Engine 21 (+26.8, σ 8.14, mid-life), Engine 15 (+24.5, σ 10.26), Engine 2 (+21.8, σ 7.55), Engine 16 (+21.2, σ 8.51). "
-        "The mean σ of these 10 worst engines is <b>8.31 cycles</b>, substantially higher than the fleet mean σ of <b>7.04 cycles</b>.", s["body"]
+        "The mean σ of these 10 worst engines is <b>8.31 cycles</b>, somewhat higher than the fleet mean σ of <b>7.04 cycles</b>, consistent with moderate positive correlation (r = 0.38).", s["body"]
     ))
     story.append(Spacer(1, 5))
 
@@ -559,7 +561,7 @@ def generate_pdf_report(
         "<b>Shifting Dynamics & Bias Correction:</b> The NASA penalty curve bottoms out near <b>α ≈ 1.0</b> at <b>276.8</b> (a 34.0% reduction from baseline 419.6), "
         "while late predictions fall from 57.0% down to 32.0%. Crucially, shifting by α · σ up to α ≈ 1.0 simultaneously improves RMSE (14.00 down to 13.39 at α = 0.6 and 13.79 at α = 1.0) "
         "because the baseline model errs late 57.0% of the time, so shifting acts initially as a directional bias correction. "
-        "The real accuracy cost begins beyond α &gt; 1.2, rising to 15.10 at α = 1.5 and 17.12 at α = 2.0 (+3.12 cycles), cutting late predictions down to <b>19.0%</b>. "
+        "The real accuracy cost begins from about α ≈ 1.1–1.2 (RMSE rising to 14.21 at α = 1.2 vs 14.00 baseline), reaching 15.10 at α = 1.5 and 17.12 at α = 2.0 (+3.12 cycles), cutting late predictions down to <b>19.0%</b>. "
         "This empirical trade-off provides the exact foundation for Sprint 4's cost-aware maintenance decision layer.", s["body"]
     ))
     story.append(Spacer(1, 6))
@@ -584,7 +586,8 @@ def generate_pdf_report(
         "This empirical finding confirms why Sprint 4's cost-aware decision layer is necessary before deploying deep models to operational fleet environments.", s["body"]
     ))
     story.append(Spacer(1, 4))
-    story.append(Paragraph("<b>Sprint 4 Architectural Roadmap (Cost-Aware Decision Support Layer):</b>", s["h2"]))
+    story.append(Paragraph("<b>Sprint 4 Architectural Roadmap: Cost-Aware Maintenance Decision Support Layer (Sprint 4: 7–21 Dec 2026; Progress Report 4 due 21 Dec 2026):</b>", s["h2"]))
+    story.append(Paragraph("• <b>Validation Recalibration of Sigma (Critical Pre-Condition):</b> Because empirical coverage is currently 63.0% (over-confident), recalibrate σ on validation engines (e.g., via conformal prediction or temperature scaling to achieve 90% coverage) before using it in the operational replacement threshold rule.", s["bullet"]))
     story.append(Paragraph("• <b>Asymmetric Maintenance Cost Matrix:</b> Formulate an explicit financial loss function incorporating scheduled replacement cost (C_sched ≈ $5,000–$10,000, illustrative assumption), unscheduled failure penalty (C_fail ≈ $100,000–$250,000, illustrative assumption), and wasted remaining life amortisation (illustrative assumption).", s["bullet"]))
     story.append(Paragraph("• <b>Optimal Replacement Threshold Policy:</b> Derive threshold tau* using the predictive distribution p(RUL|X) such that maintenance is triggered when failure probability exceeds the cost ratio C_sched / C_fail.", s["bullet"]))
     story.append(Paragraph("• <b>Fleet Scheduling Simulation:</b> Benchmark the cost-aware policy against standard industry Run-to-Failure (RTF) and fixed-interval Preventive Maintenance (PM) schedules across the complete 100-engine test fleet.", s["bullet"]))

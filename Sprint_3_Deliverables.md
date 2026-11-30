@@ -1,4 +1,4 @@
-# Sprint 3 Deliverables: Multi-Operating Regime Prognostics, Hyperparameter Optimization, and Uncertainty Quantification
+# Sprint 3 Deliverables: Multi-Operating Regime Prognostics, Hyperparameter Optimization, and Uncertainty Quantification — Cost-Aware Maintenance Decision Support
 
 **M.Sc. Data Science Capstone Project**  
 **Institution:** University of Europe for Applied Sciences  
@@ -15,10 +15,10 @@ Sprint 3 achieves all targeted objectives defined in the capstone project plan, 
 
 ### Major Milestone Breakthroughs in Sprint 3:
 1. **Multi-Condition Generalization (Task 3.2):** Extended the prognostics pipeline from the single-regime sea-level baseline (FD001) to all four NASA C-MAPSS subsets (FD001, FD002, FD003, FD004; 265,963 total records). Developed dynamic per-subset sensor variance selection and 6-cluster KMeans operating regime normalization to decouple flight envelope swings from underlying component degradation.
-2. **Multi-Seed Robustness Framework:** Resolved the single-run evaluation limitation of Sprint 2 by benchmarking all four architectures (Random Forest, XGBoost, PyTorch Stacked LSTM, PyTorch 1D-CNN) across **5 fixed random seeds** (`[42, 123, 456, 789, 2026]`), reporting empirical **mean ± std**.
+2. **Multi-Seed Robustness Framework:** Reduced single-run evaluation vulnerabilities noted in Sprint 2 by benchmarking all four architectures (Random Forest, XGBoost, PyTorch Stacked LSTM, PyTorch 1D-CNN) across **5 fixed random seeds** (`[42, 123, 456, 789, 2026]`), reporting empirical **mean ± std**.
 3. **Leak-Free Optuna Hyperparameter Optimization (Task 3.1):** Conducted Tree-structured Parzen Estimator (TPE) Bayesian hyperparameter tuning evaluating strictly on validation engines (zero test set exposure), discovering optimal configurations for temporal sequence modeling (Stacked LSTM: window 40, hidden 32/64, lr 0.0059; Val RMSE 11.31; single test evaluation RMSE 13.52, NASA 378.1; 5-seed comparison follows in Sprint 4).
-4. **Epistemic Uncertainty Quantification (Task 3.3):** Implemented 50-pass Monte Carlo Dropout and 5-seed Deep Ensembles on baseline Stacked LSTM (Seed 42, Window 30): MC-dropout 90% intervals covered 63% of test engines (ensemble 39%); $\sigma$–$|error|$ correlation was $r = 0.379$ ($p < 0.001$).
-5. **Conservative Uncertainty-Guided RUL Shifting (Task 3.4):** Formulated an exploratory sensitivity analysis ($\hat{y}_{shifted} = \hat{y} - \alpha \cdot \sigma$): at $\alpha = 1.0$, the NASA score fell by 34.0% (from 419.6 to 276.8) and late predictions fell from 57.0% to 32.0% (and down to 19.0% at $\alpha = 2.0$). Shifting initially acts as a directional bias correction (RMSE improves to 13.39 at $\alpha = 0.6$ and 13.79 at $\alpha = 1.0$), with accuracy costs beginning beyond $\alpha > 1.2$. Operational $\alpha^*$ will be formally calibrated on validation in Sprint 4.
+4. **Epistemic Uncertainty Quantification (Task 3.3):** Implemented 50-pass Monte Carlo Dropout and 5-seed Deep Ensembles on baseline Stacked LSTM (Seed 42, Window 30): MC-dropout 90% intervals covered 63% of test engines (ensemble 39%); $\sigma$ correlates moderately with absolute error ($r = 0.38, \rho = 0.42, p < 0.001$), explaining ~14% of error variance.
+5. **Conservative Uncertainty-Guided RUL Shifting (Task 3.4):** Formulated an exploratory sensitivity analysis ($\hat{y}_{shifted} = \hat{y} - \alpha \cdot \sigma$): at $\alpha = 1.0$, the NASA score fell by 34.0% (from 419.6 to 276.8) and late predictions fell from 57.0% to 32.0% (and down to 19.0% at $\alpha = 2.0$). Shifting initially acts as a directional bias correction (RMSE improves to 13.39 at $\alpha = 0.6$ and 13.79 at $\alpha = 1.0$), with accuracy costs beginning from about $\alpha \approx 1.1–1.2$ (RMSE 14.21 at $\alpha = 1.2$ vs 14.00 baseline). Operational $\alpha^*$ will be formally calibrated on validation in Sprint 4.
 
 ---
 
@@ -42,6 +42,11 @@ Sprint 3 achieves all targeted objectives defined in the capstone project plan, 
 | **FD002** | 6 Operating Regimes | 1 (HPC Wear) | **Stacked LSTM** | **16.93 ± 0.58** | **2,911.2 ± 976.8** | 45.2 ± 2.9% | 48.0s |
 | **FD003** | 1 (Sea Level) | 2 (HPC + Fan) | **Stacked LSTM** | **15.12 ± 0.82** | **586.3 ± 187.2** | 57.6 ± 3.9% | 24.8s |
 | **FD004** | 6 Operating Regimes | 2 (HPC + Fan) | **Stacked LSTM** | **19.97 ± 0.46** | **9,297.6 ± 3,672.4** | 54.1 ± 6.4% | 62.2s |
+
+*Clustering Ablation on FD002:*
+- With 6-cluster KMeans normalization: Random Forest Test RMSE = **17.64 cycles** | NASA Score = **1,506.0**.
+- Without clustering (global Min-Max): Test RMSE = **20.10 cycles** | NASA Score = **2,721.1** (+2.46 cycles RMSE, +44.7% NASA penalty).
+- Confirms regime normalization is the active mechanism preventing prognostic failure under compound operating conditions.
 
 *Key Findings Across Datasets:*
 - The Stacked LSTM achieved the lowest RMSE across all four subsets. However, on multi-condition subsets FD002 and FD004, the LSTM leads Random Forest by modest margins of 0.76 cycles (16.93 ± 0.58 vs. 17.69 ± 0.10) and 0.60 cycles (19.97 ± 0.46 vs. 20.57 ± 0.16) respectively—differences within approximately one standard deviation of model runs.
@@ -91,7 +96,8 @@ Sprint 3 achieves all targeted objectives defined in the capstone project plan, 
 
 ---
 
-## Sprint 4 Roadmap: Cost-Aware Decision Support Layer
+## Sprint 4 Roadmap: Cost-Aware Maintenance Decision Support Layer (7–21 Dec 2026; Progress Report 4 due 21 Dec 2026)
+0. **Validation Recalibration of $\sigma$:** Scale $\sigma$ via conformal prediction or temperature scaling on validation engines so empirical coverage reaches nominal 90% before using $\sigma$ in maintenance replacement rules.
 1. **Asymmetric Maintenance Loss Formulation:** Quantifying scheduled visit cost ($C_{sched} \approx \$5,000–\$10,000$, illustrative assumption), unscheduled failure penalty ($C_{fail} \approx \$100,000–\$250,000$, illustrative assumption), and wasted remaining life ($C_{waste}$, illustrative assumption).
 2. **Threshold Policy Optimization:** Solving for optimal maintenance threshold $\tau^*$ as a function of the predictive distribution $p(RUL|X)$.
 3. **Fleet Scheduling Benchmark:** Simulating fleet-wide operational costs against Run-to-Failure and Preventive Maintenance baselines across 100 aircraft engines.
