@@ -162,7 +162,7 @@ python3 scripts/make_sprint3_report.py
 
 ## 📊 Summary of Benchmark Results
 
-### 1. Multi-Subset Multi-Seed Benchmark (Mean ± Std over 5 Seeds)
+### 1. Multi-Subset Multi-Seed Benchmark (Mean ± Sample Std over 5 Seeds, ddof=1)
 
 | Dataset | Operating Regimes | Fault Modes | Architecture | Test RMSE (Cycles) | NASA Asymmetric Score ($S$) | Late Error % | Mean Train Time |
 | :--- | :---: | :---: | :--- | :---: | :---: | :---: | :---: |
@@ -187,6 +187,7 @@ python3 scripts/make_sprint3_report.py
 - **RMSE Superiority:** The PyTorch Stacked LSTM achieved the lowest test RMSE across all four subsets. However, on multi-condition subsets FD002 and FD004, the LSTM leads Random Forest by modest margins of 0.76 cycles (16.93 vs 17.69) and 0.60 cycles (19.97 vs 20.57) respectively—differences that lie within approximately one standard deviation of model runs.
 - **Asymmetric Score Nuance:** While the LSTM achieved lowest RMSE on all subsets, it recorded higher NASA scores than Random Forest on FD002 (2911.2 vs 1498.2) and than 1D-CNN on FD004 (9297.6 vs 3462.4). Because the NASA score penalizes late predictions exponentially ($e^{d/10}-1$), occasional late outliers under multi-regime conditions substantially inflate the total penalty.
 - **Multi-Regime Error Bound:** Operating regime clustering yielded test RMSE within approximately **17–22 cycles** on multi-condition subsets (FD002 and FD004), whereas single-condition subsets (FD001 and FD003) achieved **14–17 cycles**.
+- **FD002 Clustering Ablation:** Evaluated on Random Forest (Seed 42, $W=30$, 17 channels), 6-cluster KMeans operating regime normalization reduces test RMSE by 12.2% (from 20.10 to 17.64 cycles) and cuts the NASA score by 44.7% (from 2,721.1 to 1,506.0) compared to global Min-Max scaling, empirically supporting that regime clustering mitigates flight condition confounding.
 
 ---
 
@@ -194,12 +195,12 @@ python3 scripts/make_sprint3_report.py
 
 Tuned strictly on validation engines (zero test set leakage) across 30 TPE trials:
 
-| Model Architecture | Optimal Hyperparameters Found | Validation RMSE | Single Test Evaluation |
+| Model Architecture | Optimal Hyperparameters Found | Validation RMSE | 5-Seed Test Benchmark (Mean ± Sample Std) |
 | :--- | :--- | :---: | :---: |
-| **Stacked LSTM** | Window $W=40$, Hidden $(32, 64)$, Dropout $0.20$, LR $0.0059$ | **11.31 Cycles** | **Test RMSE 13.52 Cycles** (NASA: 378.1) |
-| **1D-CNN** | Window $W=40$, Filters $(32, 64, 64)$, Kernels $(7, 3, 5)$, Dropout $0.25$, LR $0.0007$ | **14.34 Cycles** | **Test RMSE 15.49 Cycles** (NASA: 468.2) |
+| **Stacked LSTM** | Window $W=40$, Hidden $(32, 64)$, Dropout $0.20$, LR $0.0059$ | **11.31 Cycles** | **14.49 ± 1.05 Cycles**, NASA 529.7 ± 178.0 (val overfitting; single trial: 13.52) |
+| **1D-CNN** | Window $W=40$, Filters $(32, 64, 64)$, Kernels $(7, 3, 5)$, Dropout $0.25$, LR $0.0007$ | **14.34 Cycles** | **17.35 ± 1.03 Cycles**, NASA 783.6 ± 196.3 (single trial: 15.49) |
 
-*(Note: The tuned configuration was evaluated once on the test set; a full 5-seed comparison follows in Sprint 4).*
+*(Note: Although Optuna successfully lowered validation RMSE from 13.24 to 11.31 cycles, 5-seed test evaluation revealed that tuning overfit the 20 validation engines relative to the default baseline of 14.26 ± 0.23 cycles).*
 
 ---
 
@@ -213,7 +214,7 @@ Evaluated on baseline Stacked LSTM, Seed 42, Window 30 (test RMSE 14.00, NASA 41
 | **5-Seed Deep Ensemble** | 13.54 Cycles | 3.03 Cycles | **39.0%** | 10.0 Cycles | **0.270** ($p = 0.0067$) | **0.318** ($p = 0.0013$) |
 
 - **Calibration Finding:** Both methods exhibit empirical coverage below nominal 90%, reflecting narrower intervals and residual over-confidence.
-- **Error Awareness:** Statistically significant correlation ($r = 0.379, p < 0.001$) confirms that predictive uncertainty standard deviation $\sigma_i$ reliably scales with true prediction error magnitude.
+- **Error Awareness:** Statistically significant correlation ($r = 0.379, p < 0.001; \rho = 0.423$) confirms that predictive uncertainty standard deviation $\sigma_i$ correlates moderately with absolute prediction error, explaining approximately 14% of the variance in absolute prediction error ($r^2 \approx 0.14$).
 
 ---
 
@@ -234,7 +235,7 @@ $$\hat{y}_{shifted}(\alpha) = \hat{y} - \alpha \cdot \sigma_i$$
 | **2.0 (Max Conservatism)** | 359.8 | -14.3% | **19.0%** | **81.0%** | 17.12 | 13.35 |
 
 - **Zero Test Leakage Safeguard:** This sensitivity table explores the empirical response surface of the NASA scoring function under uncertainty shifting. To maintain strict zero data leakage, $\alpha = 1.0$ is NOT selected from test scores; the operational risk multiplier $\alpha^*$ will be formally calibrated on validation engine loss distributions in Sprint 4.
-- **Directional Bias Correction:** Shifting by $\alpha \cdot \sigma$ up to $\alpha \approx 1.0$ simultaneously lowers the NASA score and improves test RMSE ($14.00 \to 13.39$ at $\alpha=0.6$, and $13.79$ at $\alpha=1.0$) because the baseline model errs late 57.0% of the time. The shift initially acts as a directional bias correction. The genuine accuracy cost (RMSE degradation) begins only beyond $\alpha > 1.2$ ($14.21 \to 15.10 \to 17.12$).
+- **Directional Bias Correction:** Shifting by $\alpha \cdot \sigma$ up to $\alpha \approx 1.0$ simultaneously lowers the NASA score and improves test RMSE ($14.00 \to 13.39$ at $\alpha=0.6$, and $13.79$ at $\alpha=1.0$) because the baseline model errs late 57.0% of the time. The shift initially acts as a directional bias correction. The genuine accuracy cost (RMSE degradation) begins from about $\alpha \approx 1.1–1.2$ ($14.21 \to 15.10 \to 17.12$).
 - **Safety Gain:** Shifting to $\alpha = 2.0$ cuts late predictions from 57.0% down to **19.0%**, establishing the exact mathematical foundation for Sprint 4's cost-aware maintenance decision layer.
 
 ---
@@ -246,4 +247,4 @@ $$\hat{y}_{shifted}(\alpha) = \hat{y} - \alpha \cdot \sigma_i$$
 | **Sprint 1** | 26 Oct – 9 Nov 2026 | **Data Understanding & Preprocessing Pipeline** | • [Progress_Report_1.pdf](reports/Progress_Report_1.pdf)<br/>• [Report_1 Markdown](reports/Report_1_Data_Understanding_Preprocessing.md)<br/>• [Sprint_1_Deliverables.md](Sprint_1_Deliverables.md) |
 | **Sprint 2** | 9 Nov – 23 Nov 2026 | **Baselines & First Deep Models** | • [Progress_Report_2.pdf](reports/Progress_Report_2.pdf)<br/>• [Report_2 Markdown](reports/Report_2_Baselines_and_Deep_Models.md)<br/>• [Sprint_2_Deliverables.md](Sprint_2_Deliverables.md) |
 | **Sprint 3** | 23 Nov – 7 Dec 2026 | **Multi-Regime Prognostics, Optuna Tuning & Uncertainty** | • [Progress_Report_3.pdf](reports/Progress_Report_3.pdf)<br/>• [Report_3 Markdown](reports/Report_3_MultiCondition_Uncertainty_Tuning.md)<br/>• [Sprint_3_Deliverables.md](Sprint_3_Deliverables.md) |
-| **Sprint 4** | 7 Dec – 21 Dec 2026 | **Cost-Aware Decision Support Layer & Dashboard** | • *Upcoming:* Dynamic replacement threshold policy $\tau^* = C_{sched} / (C_{fail} + C_{waste})$<br/>• *Upcoming:* Streamlit fleet health monitoring dashboard |
+| **Sprint 4** | 7 Dec – 21 Dec 2026 | **Cost-Aware Decision Support Layer & Dashboard** | • *Upcoming:* Recalibration of $\sigma$ on validation engines (e.g. split conformal prediction)<br/>• *Upcoming:* Dynamic replacement threshold policy $\tau^* = \frac{C_{sched}}{C_{fail}}$ (or $\frac{C_{sched} + \mathbb{E}[C_{waste}]}{C_{fail}}$)<br/>• *Upcoming:* Streamlit fleet health monitoring dashboard |
