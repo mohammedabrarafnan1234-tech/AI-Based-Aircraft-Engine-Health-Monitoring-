@@ -1,0 +1,153 @@
+{
+  "subset": "FD002",
+  "model": "Random Forest (benchmark config: n_estimators=200, max_depth=15, min_samples_split=5, min_samples_leaf=2, max_features='sqrt')",
+  "window_size": 30,
+  "n_sensors": 17,
+  "retained_sensors": [
+    "sensor_2",
+    "sensor_3",
+    "sensor_4",
+    "sensor_6",
+    "sensor_7",
+    "sensor_8",
+    "sensor_9",
+    "sensor_10",
+    "sensor_11",
+    "sensor_12",
+    "sensor_13",
+    "sensor_14",
+    "sensor_15",
+    "sensor_16",
+    "sensor_17",
+    "sensor_20",
+    "sensor_21"
+  ],
+  "n_train_engines": 208,
+  "n_val_engines": 52,
+  "n_test_engines": 259,
+  "seeds": [
+    42,
+    123,
+    456,
+    789,
+    2026
+  ],
+  "with_clustering": {
+    "n_seeds": 5,
+    "test_rmse_mean": 17.69,
+    "test_rmse_std_ddof0": 0.1,
+    "test_rmse_std_ddof1": 0.11,
+    "test_nasa_mean": 1498.2,
+    "test_nasa_std_ddof0": 32.3,
+    "test_nasa_std_ddof1": 36.1,
+    "test_mae_mean": 13.67,
+    "test_mae_std_ddof0": 0.08,
+    "late_pct_mean": 44.2,
+    "late_pct_std_ddof0": 0.8,
+    "runs": [
+      {
+        "seed": 42,
+        "val_rmse": 20.794,
+        "test_rmse": 17.691,
+        "test_nasa": 1488.98,
+        "test_mae": 13.627,
+        "late_pct": 42.86
+      },
+      {
+        "seed": 123,
+        "val_rmse": 20.819,
+        "test_rmse": 17.654,
+        "test_nasa": 1459.99,
+        "test_mae": 13.688,
+        "late_pct": 45.17
+      },
+      {
+        "seed": 456,
+        "val_rmse": 20.788,
+        "test_rmse": 17.689,
+        "test_nasa": 1516.89,
+        "test_mae": 13.651,
+        "late_pct": 44.02
+      },
+      {
+        "seed": 789,
+        "val_rmse": 20.863,
+        "test_rmse": 17.858,
+        "test_nasa": 1550.69,
+        "test_mae": 13.795,
+        "late_pct": 44.79
+      },
+      {
+        "seed": 2026,
+        "val_rmse": 20.93,
+        "test_rmse": 17.543,
+        "test_nasa": 1474.58,
+        "test_mae": 13.568,
+        "late_pct": 44.4
+      }
+    ]
+  },
+  "without_clustering": {
+    "n_seeds": 5,
+    "test_rmse_mean": 20.24,
+    "test_rmse_std_ddof0": 0.16,
+    "test_rmse_std_ddof1": 0.18,
+    "test_nasa_mean": 2638.8,
+    "test_nasa_std_ddof0": 120.1,
+    "test_nasa_std_ddof1": 134.3,
+    "test_mae_mean": 16.05,
+    "test_mae_std_ddof0": 0.11,
+    "late_pct_mean": 44.4,
+    "late_pct_std_ddof0": 0.6,
+    "runs": [
+      {
+        "seed": 42,
+        "val_rmse": 22.915,
+        "test_rmse": 20.119,
+        "test_nasa": 2542.11,
+        "test_mae": 15.972,
+        "late_pct": 43.63
+      },
+      {
+        "seed": 123,
+        "val_rmse": 22.921,
+        "test_rmse": 20.483,
+        "test_nasa": 2753.66,
+        "test_mae": 16.232,
+        "late_pct": 44.02
+      },
+      {
+        "seed": 456,
+        "val_rmse": 22.964,
+        "test_rmse": 20.385,
+        "test_nasa": 2673.36,
+        "test_mae": 16.11,
+        "late_pct": 45.17
+      },
+      {
+        "seed": 789,
+        "val_rmse": 22.965,
+        "test_rmse": 20.099,
+        "test_nasa": 2459.15,
+        "test_mae": 15.989,
+        "late_pct": 45.17
+      },
+      {
+        "seed": 2026,
+        "val_rmse": 22.912,
+        "test_rmse": 20.118,
+        "test_nasa": 2765.64,
+        "test_mae": 15.952,
+        "late_pct": 44.02
+      }
+    ]
+  },
+  "comparison": {
+    "rmse_reduction_cycles": 2.55,
+    "rmse_reduction_pct_vs_unclustered": 12.6,
+    "rmse_increase_pct_when_removed": 14.4,
+    "nasa_reduction_points": 1140.6,
+    "nasa_reduction_pct_vs_unclustered": 43.2,
+    "nasa_increase_pct_when_removed": 76.1
+  }
+}

@@ -213,19 +213,20 @@ def generate_pdf_report(
         "<b>Executive Summary:</b> Sprint 3 elevates the prognostic framework from single-regime sea-level baselines (FD001) "
         "to the complete multi-operating regime flight envelopes and compound failure modes of NASA C-MAPSS (FD001–FD004, 265,963 records). "
         "To reduce single-run evaluation vulnerabilities identified in Sprint 2, all models were evaluated across <b>5 fixed random seeds</b> "
-        "(42, 123, 456, 789, 2026), reporting empirical <b>mean ± sample std</b> (s, ddof=1). In multi-condition subsets (FD002 and FD004), the baseline Stacked LSTM leads "
-        "Random Forest by 0.76 and 0.60 cycles respectively—within approximately one standard deviation of model runs. "
-        "A dedicated clustering ablation on FD002 (Random Forest, Seed 42, W=30, 17 channels) supports that 6-cluster KMeans normalization reduces test RMSE by 12.2% "
-        "(from 20.10 to 17.64 cycles) and cuts NASA score by 44.7% (from 2,721.1 to 1,506.0) over global scaling. "
-        "Hyperparameter optimization with Optuna strictly on validation engines reduced validation RMSE from 13.24 to 11.31 cycles (W=40, hidden 32/64, lr 0.0059). "
-        "However, full 5-seed test evaluation revealed that tuning did not improve test performance (<b>14.49 ± 1.05 cycles</b>, NASA <b>529.7 ± 178.0</b> "
-        "across 5 seeds vs. default baseline 14.26 ± 0.23 cycles, NASA 424.9 ± 48.7), demonstrating that the Bayesian search overfit the 20 validation engines. "
+        "(42, 123, 456, 789, 2026), reporting empirical <b>mean ± population std</b> (np.std, ddof=0) consistently throughout this report. "
+        "In multi-condition subsets (FD002 and FD004), the baseline Stacked LSTM leads Random Forest by 0.76 and 0.60 cycles respectively—within approximately one standard deviation of model runs. "
+        "A controlled 5-seed clustering ablation on FD002 (exact benchmark RF: 200 trees, max_depth=15, identical 17 sensors, W=30) supports that 6-cluster KMeans normalization reduces test RMSE by 12.6% "
+        "(from 20.24 ± 0.16 to 17.69 ± 0.10 cycles) and cuts NASA score by 43.2% (from 2,638.8 ± 120.1 to 1,498.2 ± 32.3) over global scaling. "
+        "Hyperparameter optimization with Optuna strictly on the 20 validation engines identified winning LSTM <b>Trial 17</b> (W=40, hidden 32/64, dropout 0.20, lr 0.00587), "
+        "lowering validation RMSE from 13.24 ± 0.22 to 11.31 on Seed 42 (11.47 ± 0.13 over 5 seeds). However, full 5-seed test evaluation of Trial 17 yielded "
+        "<b>14.24 ± 0.77 cycles</b> (NASA <b>416.8 ± 72.4</b>; Seed 42: 13.52, NASA 378.1) vs. default baseline <b>14.26 ± 0.23 cycles</b> (NASA <b>424.9 ± 48.7</b>)—virtually unchanged mean test accuracy with higher variance, "
+        "which is consistent with overfitting to the 20 validation engines. "
         "Epistemic uncertainty was quantified via Monte Carlo Dropout (50 passes) and Deep Ensembles on baseline Stacked LSTM (Seed 42, Window 30): "
-        "MC-dropout 90% intervals covered 63% of test engines (ensemble 39%); uncertainty standard deviation (σ) correlates moderately with absolute error "
+        "MC-dropout 90% intervals covered 63.0% of test engines (ensemble 39.0%); uncertainty standard deviation (σ) correlates moderately with absolute error "
         "(r = 0.38, ρ = 0.42, p &lt; 0.001), explaining ~14% of the variance in absolute prediction error (r² ≈ 0.14). Finally, an exploratory conservative RUL shifting sensitivity analysis was conducted: "
         "at α = 1.0, the NASA score fell by 34.0% (from 419.6 to 276.8) and late predictions fell from 57.0% to 32.0% (and down to 19.0% at α = 2.0). "
         "Shifting up to α ≈ 1.0 acts initially as a directional bias correction on 57% late predictions (improving RMSE from 14.00 down to 13.39 at α = 0.6 and 13.79 at α = 1.0), "
-        "with genuine accuracy costs beginning from about α ≈ 1.1–1.2 (+1.10 cycles at α = 1.5 and +3.12 cycles at α = 2.0). Operational α* and σ recalibration follow in Sprint 4."
+        "with genuine accuracy costs beginning from about α ≈ 1.1–1.2 (+1.10 cycles at α = 1.5 and +3.12 cycles at α = 2.0). Operational α*, σ recalibration, and a renewal-cost replacement policy follow in Sprint 4."
     )
     story.append(Table([[Paragraph(exec_summary_text, s["callout"])]], colWidths=[504], style=[
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F0FDF4")),
@@ -236,20 +237,20 @@ def generate_pdf_report(
 
     # SECTION 1: TASK STATUS TABLE
     story.append(Paragraph("1. Status Update: Sprint 3 Tasks Against Project Plan", s["h1"]))
-    story.append(Paragraph("<b>Overall status vs. plan:</b> On track. All planned milestones for Sprint 3 (hyperparameter optimization, multi-regime extension, epistemic uncertainty quantification, and conservative shifting analysis) are complete. An empirical clustering ablation on FD002 supports the necessity of operating regime normalization (reducing test RMSE by 12.2% and NASA score by 44.7%), mitigating accuracy degradation under compound flight envelopes. Benchmark comparisons across all 4 subsets confirmed that the Stacked LSTM consistently achieves lowest test RMSE across five seeds.", s["body"]))
+    story.append(Paragraph("<b>Overall status vs. plan:</b> On track. All planned milestones for Sprint 3 (hyperparameter optimization, multi-regime extension, epistemic uncertainty quantification, and conservative shifting analysis) are complete. A controlled 5-seed clustering ablation on FD002 supports the necessity of operating regime normalization (reducing test RMSE by 12.6% and NASA score by 43.2%), mitigating accuracy degradation under compound flight envelopes. Benchmark comparisons across all 4 subsets confirmed that the Stacked LSTM consistently achieves lowest mean test RMSE across five seeds.", s["body"]))
     status_data = [
         [Paragraph("Task ID", s["table_header"]), Paragraph("Planned Task (from Project Plan)", s["table_header"]), Paragraph("Status", s["table_header"]), Paragraph("Comments & Verified Findings", s["table_header"])],
         [
             Paragraph("<b>3.1</b>", s["table_cell_bold"]),
             Paragraph("Hyperparameter tuning with Optuna on validation engines", s["table_cell"]),
             Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]),
-            Paragraph("TPE Bayesian search conducted strictly on validation engines (zero test leakage). Optimal configuration (W=40, hidden 32/64, dropout 0.20, lr 0.0059) reduced validation RMSE from 13.24 to 11.31 cycles. However, 5-seed test evaluation (14.49 ± 1.05 cycles, NASA 529.7 ± 178.0) did not improve upon the default baseline (14.26 ± 0.23, NASA 424.9 ± 48.7), demonstrating that the search overfit the 20 validation engines (single initial trial test RMSE was 13.52 cycles).", s["table_cell"]),
+            Paragraph("TPE Bayesian search (30 trials) conducted strictly on 20 validation engines (zero test leakage). Winning LSTM Trial 17 (W=40, hidden 32/64, dropout 0.20, lr 0.00587) lowered val RMSE from 13.24 ± 0.22 to 11.31 (Seed 42; 11.47 ± 0.13 over 5 seeds). Full 5-seed test evaluation yielded 14.24 ± 0.77 cycles, NASA 416.8 ± 72.4 (Seed 42: 13.52, NASA 378.1) vs. default 14.26 ± 0.23, NASA 424.9 ± 48.7—consistent with overfitting to the 20 validation engines. Winning 1D-CNN Trial 25 achieved val RMSE 14.34 (Seed 42 test RMSE 15.49, NASA 468.2).", s["table_cell"]),
         ],
         [
             Paragraph("<b>3.2</b>", s["table_cell_bold"]),
             Paragraph("Extend pipeline to FD002–FD004 (multi-condition & multi-fault)", s["table_cell"]),
             Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]),
-            Paragraph("6-cluster KMeans regime normalization implemented for FD002/FD004. Fixed window W = 30 used for multi-seed benchmark; left zero-padding for test engines &lt; 30 cycles (6 in FD002, 11 in FD004; for W=40: 4 in FD001, 12 in FD002, 1 in FD003, 16 in FD004). Multi-condition RMSE yielded 17–22 cycles. Clustering ablation on FD002 (Random Forest, Seed 42, W=30, 17 channels) supports that 6-cluster KMeans normalization reduces test RMSE by 12.2% and cuts NASA score by 44.7%.", s["table_cell"]),
+            Paragraph("6-cluster KMeans regime normalization implemented for FD002/FD004. Fixed window W = 30 used for multi-seed benchmark; left zero-padding for test engines &lt; 30 cycles (6 in FD002, 11 in FD004; for W=40: 4 in FD001, 12 in FD002, 1 in FD003, 16 in FD004). Multi-condition RMSE yielded 17–22 cycles. Controlled 5-seed clustering ablation on FD002 (benchmark RF, 17 identical sensors, W=30) supports that 6-cluster KMeans normalization reduces test RMSE by 12.6% (20.24 ± 0.16 to 17.69 ± 0.10) and cuts NASA score by 43.2% (2,638.8 ± 120.1 to 1,498.2 ± 32.3).", s["table_cell"]),
         ],
         [
             Paragraph("<b>3.3</b>", s["table_cell_bold"]),
@@ -316,16 +317,27 @@ def generate_pdf_report(
         "The multi-seed benchmark utilized a fixed window length of <b>W = 30 flight cycles</b>. "
         "For test engines with truncated observation histories (6 engines in FD002 and 11 engines in FD004 have &lt; 30 cycles, down to 19 cycles), "
         "<b>left zero-padding</b> was implemented to ensure uniform input dimensions of (30, C). "
-        "<i>(Note: While the benchmark standardized on W = 30, subsequent Optuna tuning on FD001 identified W = 40 as optimal for single-subset modeling; "
-        "if W = 40 were extended to FD002/FD004, verified by test sequence counts: exactly 12 engines in FD002 (min length 21) and 16 in FD004 (min length 19) have < 40 cycles and require left zero-padding).</i>", s["body"]
+        "<i>(Note: While the benchmark standardized on W = 30, subsequent Optuna tuning on FD001 identified W = 40 as optimal on validation; "
+        "if W = 40 were extended across subsets, verified by test sequence counts: 4 engines in FD001, 12 in FD002 (min length 21), 1 in FD003, and 16 in FD004 (min length 19) have &lt; 40 cycles and require left zero-padding).</i>", s["body"]
+    ))
+    story.append(Spacer(1, 5))
+
+    story.append(Paragraph(
+        "<b>Controlled 5-Seed Clustering Ablation on FD002 (scripts/run_clustering_ablation.py):</b> Using the exact same benchmark Random Forest "
+        "(n_estimators=200, max_depth=15, min_samples_split=5, min_samples_leaf=2, max_features='sqrt'), exact same 17 retained sensors, W = 30, "
+        "208/52 train/val engine split, and same 5 seeds [42, 123, 456, 789, 2026], 6-cluster KMeans normalization (<b>17.69 ± 0.10 cycles</b>, NASA <b>1,498.2 ± 32.3</b>, matching the FD002 RF benchmark row identically) "
+        "reduces test RMSE by <b>12.6%</b> (−2.55 cycles) and cuts NASA score by <b>43.2%</b> (−1,140.6) relative to global Min-Max scaling without clustering "
+        "(<b>20.24 ± 0.16 cycles</b>, NASA <b>2,638.8 ± 120.1</b>); equivalently, removing clustering raises RMSE by 14.4% and NASA score by 76.1%. "
+        "This provides empirical support that operating regime clustering mitigates sensor confounding under compound flight conditions.", s["body"]
     ))
     story.append(Spacer(1, 8))
 
     # SECTION 3: MULTI-SUBSET MULTI-SEED BENCHMARK
-    story.append(Paragraph("3. Multi-Subset Multi-Seed Benchmark Results (Mean ± Std over 5 Seeds)", s["h1"]))
+    story.append(Paragraph("3. Multi-Subset Multi-Seed Benchmark Results (Mean ± Population Std, ddof=0)", s["h1"]))
     story.append(Paragraph(
-        "To rigorously resolve the single-run limitation of Sprint 2, every model was trained and evaluated across <b>five independent random seeds</b> "
-        "(42, 123, 456, 789, 2026). Tabular models (Random Forest, XGBoost) utilized 84–102 statistical window features; deep sequence models "
+        "To reduce single-run evaluation vulnerabilities from Sprint 2, every model was trained and evaluated across <b>five independent random seeds</b> "
+        "(42, 123, 456, 789, 2026), reporting population standard deviation (np.std, ddof=0) consistently across all tables and JSON artifacts. "
+        "Tabular models (Random Forest: 200 trees, max_depth=15; XGBoost: 300 estimators, lr=0.05) utilized 84–102 statistical window features; deep sequence models "
         "(Stacked LSTM, 1D-CNN) ingested 3D temporal sequences with validation monitoring.", s["body"]
     ))
 
@@ -393,10 +405,13 @@ def generate_pdf_report(
     # SECTION 4: HYPERPARAMETER TUNING
     story.append(Paragraph("4. Hyperparameter Optimization with Optuna (Task 3.1)", s["h1"]))
     story.append(Paragraph(
-        "Hyperparameter optimization was executed using Optuna's Tree-structured Parzen Estimator (TPE). "
-        "<b>Rigorous Academic Safeguard:</b> The optimization objective function evaluated performance strictly on the "
-        "<b>20 validation engines</b> (units 81–100), with <b>zero exposure to the test engines</b>. The test set was evaluated exactly once "
-        "for the optimal configuration selected by validation RMSE (11.31 cycles vs baseline 13.24). Full 5-seed test evaluation (14.49 ± 1.05 cycles, NASA 529.7 ± 178.0) revealed that tuning overfit the 20 validation engines relative to default baseline (14.26 ± 0.23 cycles, NASA 424.9 ± 48.7).", s["body"]
+        "Hyperparameter optimization was executed using Optuna's Tree-structured Parzen Estimator (TPE) across 30 trials per architecture. "
+        "<b>Rigorous Academic Safeguard:</b> The optimization objective evaluated performance strictly on the "
+        "<b>20 validation engines</b> (units 81–100), with <b>zero exposure to the test engines</b> during search. "
+        "For Stacked LSTM, the best validation configuration came from <b>Trial 17</b> (Val RMSE 11.31 vs baseline 13.24 ± 0.22). "
+        "Retraining Trial 17 across all 5 benchmark seeds (scripts/eval_optuna_5seed.py) yielded Val RMSE <b>11.47 ± 0.13</b> and Test RMSE <b>14.24 ± 0.77 cycles</b> "
+        "(NASA <b>416.8 ± 72.4</b>; Seed 42: 13.52, NASA 378.1; individual seeds: 13.52, 14.02, 15.67, 14.30, 13.68)—virtually identical mean test RMSE to the default baseline "
+        "(14.26 ± 0.23, NASA 424.9 ± 48.7) but with substantially higher cross-seed variance. This validation-to-test gap and higher variance are <b>consistent with overfitting to the 20 validation engines</b>.", s["body"]
     ))
 
     lstm_opt = optuna_results.get("lstm", {})
@@ -406,7 +421,7 @@ def generate_pdf_report(
     lstm_val_rmse = lstm_opt.get("best_val_rmse", 11.31)
     lstm_test_rmse = lstm_opt.get("final_test_metrics", {}).get("rmse", 13.52)
     lstm_test_nasa = lstm_opt.get("final_test_metrics", {}).get("nasa_score", 378.1)
-    lstm_param_str = f"Window: {lstm_bp.get('window_size', 40)}, Hidden: ({lstm_bp.get('hidden_dim1', 32)}, {lstm_bp.get('hidden_dim2', 64)}), Dropout: {lstm_bp.get('dropout', 0.20):.2f}, LR: {lstm_bp.get('learning_rate', 0.00587):.4f}"
+    lstm_param_str = f"Window: {lstm_bp.get('window_size', 40)}, Hidden: ({lstm_bp.get('hidden_dim1', 32)}, {lstm_bp.get('hidden_dim2', 64)}), Dropout: {lstm_bp.get('dropout', 0.20):.2f}, LR: {lstm_bp.get('learning_rate', 0.00587):.5f}"
 
     cnn_bp = cnn_opt.get("best_params", {"window_size": 40, "filters1": 32, "filters2": 64, "filters3": 64, "kernel_size1": 7, "kernel_size2": 3, "kernel_size3": 5, "dropout": 0.25, "learning_rate": 0.00069})
     cnn_val_rmse = cnn_opt.get("best_val_rmse", 14.34)
@@ -415,20 +430,20 @@ def generate_pdf_report(
     cnn_param_str = f"Window: {cnn_bp.get('window_size', 40)}, Filters: ({cnn_bp.get('filters1', 32)}, {cnn_bp.get('filters2', 64)}, {cnn_bp.get('filters3', 64)}), Kernels: ({cnn_bp.get('kernel_size1', 7)}, {cnn_bp.get('kernel_size2', 3)}, {cnn_bp.get('kernel_size3', 5)}), Dropout: {cnn_bp.get('dropout', 0.25):.2f}"
 
     opt_table_data = [
-        [Paragraph("Model Architecture", s["table_header"]), Paragraph("Search Space Explored", s["table_header"]), Paragraph("Optimal Winning Hyperparameters", s["table_header"]), Paragraph("Validation RMSE", s["table_header"]), Paragraph("5-Seed Test Benchmark", s["table_header"])],
+        [Paragraph("Model Architecture", s["table_header"]), Paragraph("Search Space Explored", s["table_header"]), Paragraph("Optimal Hyperparameters", s["table_header"]), Paragraph("Best Val Trial", s["table_header"]), Paragraph("Test Evaluation", s["table_header"])],
         [
             Paragraph("<b>Stacked LSTM</b>", s["table_cell_bold"]),
             Paragraph("Hidden 1: [32, 64, 128]<br/>Hidden 2: [16, 32, 64]<br/>Dropout: [0.1, 0.4]<br/>LR: [1e-4, 1e-2]<br/>Window: [20, 30, 40]", s["table_cell"]),
             Paragraph(lstm_param_str, s["table_cell"]),
-            Paragraph(f"<b>{lstm_val_rmse:.2f} Cycles</b>", s["table_cell_bold"]),
-            Paragraph("<b>14.49 ± 1.05 Cycles</b><br/>NASA: 529.7 ± 178.0<br/><font color='#64748B' size=6>(Single trial: 13.52)</font>", s["table_cell_bold"]),
+            Paragraph(f"<b>Trial 17</b><br/>{lstm_val_rmse:.2f} Cycles<br/><font color='#64748B' size=6>(5-seed: 11.47±0.13)</font>", s["table_cell_bold"]),
+            Paragraph("<b>14.24 ± 0.77 Cycles</b><br/>NASA: 416.8 ± 72.4<br/><font color='#64748B' size=6>(Seed 42: 13.52)</font>", s["table_cell_bold"]),
         ],
         [
             Paragraph("<b>1D-CNN</b>", s["table_cell_bold"]),
             Paragraph("Filters: [16, 32, 64, 128]<br/>Kernels: [3, 5, 7]<br/>Dropout: [0.1, 0.4]<br/>LR: [1e-4, 1e-2]<br/>Window: [20, 30, 40]", s["table_cell"]),
             Paragraph(cnn_param_str, s["table_cell"]),
-            Paragraph(f"<b>{cnn_val_rmse:.2f} Cycles</b>", s["table_cell_bold"]),
-            Paragraph("<b>17.35 ± 1.03 Cycles</b><br/>NASA: 783.6 ± 196.3<br/><font color='#64748B' size=6>(Single trial: 15.49)</font>", s["table_cell_bold"]),
+            Paragraph(f"<b>Trial 25</b><br/>{cnn_val_rmse:.2f} Cycles", s["table_cell_bold"]),
+            Paragraph(f"<b>Seed 42: {cnn_test_rmse:.2f}</b><br/>NASA: {cnn_test_nasa:.1f}<br/><font color='#64748B' size=6>(Single run; 5-seed not run)</font>", s["table_cell_bold"]),
         ],
     ]
     t_opt = Table(opt_table_data, colWidths=[80, 140, 150, 68, 66])
@@ -582,16 +597,17 @@ def generate_pdf_report(
     story.append(Paragraph(
         "<b>Final Model Selection:</b> Following the strict governance rule of selecting models on <b>validation set metrics only</b>, "
         "the <b>PyTorch Stacked LSTM</b> is selected as the champion prognostic model based on FD001 validation performance "
-        "(validation RMSE 11.31 tuned, 13.24 baseline vs. 14.34 for 1D-CNN, 18.46 for XGBoost, and 19.44 for Random Forest). While tuning overfit the 20 validation engines on test (5-seed test RMSE 14.49 ± 1.05 vs. 14.26 ± 0.23 default), the LSTM architecture remains the superior temporal modeling paradigm. "
+        "(validation RMSE 11.31 on Seed 42 / 11.47 ± 0.13 over 5 seeds for Trial 17 tuned; 13.24 ± 0.22 baseline vs. 14.34 tuned / 16.00 baseline for 1D-CNN, 18.46 for XGBoost, and 19.44 for Random Forest). "
+        "Because 5-seed test evaluation of Trial 17 (14.24 ± 0.77 cycles, NASA 416.8 ± 72.4) showed higher variance without meaningful mean test gain over the baseline (14.26 ± 0.23, NASA 424.9 ± 48.7)—consistent with overfitting to the 20 validation engines—the lower-variance baseline W=30 configuration remains the primary candidate entering Sprint 4. "
         "<i>Multi-Subset Caveat:</i> While the LSTM achieves the lowest RMSE across all four subsets, its weak NASA score on multi-regime FD002 (2911.2 vs 1498.2 for RF) "
         "and FD004 (9297.6 vs 2910.6 for RF and 3462.4 for CNN) highlights vulnerability to occasional late outliers under compound operating dynamics. "
-        "This empirical finding confirms why Sprint 4's cost-aware decision layer is necessary before deploying deep models to operational fleet environments.", s["body"]
+        "This motivates Sprint 4's cost-aware decision layer before deploying deep models to operational fleet environments.", s["body"]
     ))
     story.append(Spacer(1, 4))
     story.append(Paragraph("<b>Sprint 4 Architectural Roadmap: Cost-Aware Maintenance Decision Support Layer (Sprint 4: 7–21 Dec 2026; Progress Report 4 due 21 Dec 2026):</b>", s["h2"]))
     story.append(Paragraph("• <b>Validation Recalibration of Sigma (Critical Pre-Condition):</b> Because empirical coverage is currently 63.0% (over-confident), recalibrate σ on validation engines (scaling σ by a calibration factor fitted on validation engines or via split conformal prediction to achieve nominal 90% coverage) before using it in the operational replacement threshold rule.", s["bullet"]))
     story.append(Paragraph("• <b>Asymmetric Maintenance Cost Matrix:</b> Formulate an explicit financial loss function incorporating scheduled replacement cost (C_sched ≈ $5,000–$10,000, illustrative assumption), unscheduled failure penalty (C_fail ≈ $100,000–$250,000, illustrative assumption), and wasted remaining life amortisation (illustrative assumption).", s["bullet"]))
-    story.append(Paragraph("• <b>Optimal Replacement Threshold Policy:</b> Derive threshold tau* using the predictive distribution p(RUL|X) such that maintenance is triggered when failure probability exceeds the threshold tau* = C_sched / C_fail (or (C_sched + E[C_waste]) / C_fail).", s["bullet"]))
+    story.append(Paragraph("• <b>Optimal Replacement Threshold & Renewal-Cost Policy:</b> As a first approximation, trigger maintenance when failure probability exceeds tau* = C_sched / C_fail (or (C_sched + E[C_waste]) / C_fail), tuning α* on validation loss distributions. Because this simple one-step rule ignores that a surviving engine still requires replacement later, Sprint 4's full derivation will explicitly model later replacement via a renewal-cost (expected cost per unit operating cycle) or age-based replacement policy.", s["bullet"]))
     story.append(Paragraph("• <b>Fleet Scheduling Simulation:</b> Benchmark the cost-aware policy against standard industry Run-to-Failure (RTF) and fixed-interval Preventive Maintenance (PM) schedules across the complete 100-engine test fleet.", s["bullet"]))
     story.append(Paragraph("• <b>Interactive Decision Support Dashboard:</b> Implement an interactive Streamlit UI for fleet managers to inspect real-time engine telemetry, RUL confidence bands, and cost-optimal maintenance action triggers.", s["bullet"]))
 

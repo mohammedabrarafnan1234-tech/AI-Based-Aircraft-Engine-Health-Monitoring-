@@ -1,0 +1,86 @@
+{
+  "model": "Optuna-Tuned Stacked LSTM",
+  "subset": "FD001",
+  "best_trial_number": 17,
+  "best_params": {
+    "window_size": 40,
+    "hidden_dim1": 32,
+    "hidden_dim2": 64,
+    "dropout": 0.2,
+    "learning_rate": 0.0058720422721734505
+  },
+  "epochs": 35,
+  "batch_size": 128,
+  "seeds": [
+    42,
+    123,
+    456,
+    789,
+    2026
+  ],
+  "val_rmse_mean": 11.47,
+  "val_rmse_std_ddof0": 0.13,
+  "val_rmse_std_ddof1": 0.15,
+  "test_rmse_mean": 14.24,
+  "test_rmse_std_ddof0": 0.77,
+  "test_rmse_std_ddof1": 0.86,
+  "test_nasa_mean": 416.8,
+  "test_nasa_std_ddof0": 72.4,
+  "test_nasa_std_ddof1": 81.0,
+  "test_mae_mean": 10.09,
+  "test_mae_std_ddof0": 0.43,
+  "late_pct_mean": 61.8,
+  "late_pct_std_ddof0": 4.4,
+  "runs": [
+    {
+      "seed": 42,
+      "val_rmse": 11.306,
+      "val_nasa": 6920.37,
+      "test_rmse": 13.515,
+      "test_nasa": 378.15,
+      "test_mae": 9.569,
+      "late_pct": 60.0,
+      "train_time": 32.3
+    },
+    {
+      "seed": 123,
+      "val_rmse": 11.66,
+      "val_nasa": 7360.27,
+      "test_rmse": 14.022,
+      "test_nasa": 407.64,
+      "test_mae": 9.997,
+      "late_pct": 66.0,
+      "train_time": 25.56
+    },
+    {
+      "seed": 456,
+      "val_rmse": 11.414,
+      "val_nasa": 8673.96,
+      "test_rmse": 15.669,
+      "test_nasa": 558.04,
+      "test_mae": 10.875,
+      "late_pct": 64.0,
+      "train_time": 31.87
+    },
+    {
+      "seed": 789,
+      "val_rmse": 11.37,
+      "val_nasa": 6650.26,
+      "test_rmse": 14.305,
+      "test_nasa": 383.31,
+      "test_mae": 9.986,
+      "late_pct": 54.0,
+      "train_time": 33.0
+    },
+    {
+      "seed": 2026,
+      "val_rmse": 11.58,
+      "val_nasa": 7517.47,
+      "test_rmse": 13.682,
+      "test_nasa": 357.1,
+      "test_mae": 10.039,
+      "late_pct": 65.0,
+      "train_time": 26.83
+    }
+  ]
+}
