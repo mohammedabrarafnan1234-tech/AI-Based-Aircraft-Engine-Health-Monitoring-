@@ -407,7 +407,7 @@ def generate_pdf_report(
     story.append(Paragraph(
         "Hyperparameter optimization was executed using Optuna's Tree-structured Parzen Estimator (TPE) across 30 trials per architecture. "
         "<b>Rigorous Academic Safeguard:</b> The optimization objective evaluated performance strictly on the "
-        "<b>20 validation engines</b> (units 81–100), with <b>zero exposure to the test engines</b> during search. "
+        "<b>20 validation engines</b> (units 81–100), with <b>zero exposure to the test engines</b> during search; after search, the winning configuration was evaluated on the test set <b>once per seed</b> (5 seeds for LSTM, 1 seed for CNN). "
         "For Stacked LSTM, the best validation configuration came from <b>Trial 17</b> (Val RMSE 11.31 vs baseline 13.24 ± 0.22). "
         "Retraining Trial 17 across all 5 benchmark seeds (scripts/eval_optuna_5seed.py) yielded Val RMSE <b>11.47 ± 0.13</b> and Test RMSE <b>14.24 ± 0.77 cycles</b> "
         "(NASA <b>416.8 ± 72.4</b>; Seed 42: 13.52, NASA 378.1; individual seeds: 13.52, 14.02, 15.67, 14.30, 13.68)—virtually identical mean test RMSE to the default baseline "
@@ -595,10 +595,9 @@ def generate_pdf_report(
     # SECTION 7: FINAL MODEL SELECTION & SPRINT 4 ROADMAP
     story.append(Paragraph("7. Final Model Selection & Sprint 4 Decision Layer Roadmap", s["h1"]))
     story.append(Paragraph(
-        "<b>Final Model Selection:</b> Following the strict governance rule of selecting models on <b>validation set metrics only</b>, "
-        "the <b>PyTorch Stacked LSTM</b> is selected as the champion prognostic model based on FD001 validation performance "
-        "(validation RMSE 11.31 on Seed 42 / 11.47 ± 0.13 over 5 seeds for Trial 17 tuned; 13.24 ± 0.22 baseline vs. 14.34 tuned / 16.00 baseline for 1D-CNN, 18.46 for XGBoost, and 19.44 for Random Forest). "
-        "Because 5-seed test evaluation of Trial 17 (14.24 ± 0.77 cycles, NASA 416.8 ± 72.4) showed higher variance without meaningful mean test gain over the baseline (14.26 ± 0.23, NASA 424.9 ± 48.7)—consistent with overfitting to the 20 validation engines—the lower-variance baseline W=30 configuration remains the primary candidate entering Sprint 4. "
+        "<b>Final Model Selection:</b> The selected champion model is the <b>default PyTorch Stacked LSTM (W = 30, 64/32 hidden units, dropout 0.20, lr = 0.001)</b>. "
+        "Among architectures, the Stacked LSTM achieved the lowest FD001 validation RMSE (13.24 ± 0.22 baseline and 11.47 ± 0.13 tuned vs. 16.00 ± 0.52 baseline / 14.34 tuned for 1D-CNN, 18.46 for XGBoost, and 19.44 for Random Forest). "
+        "Between the default and Optuna-tuned configurations, the <b>default W = 30 LSTM</b> is selected as champion because Trial 17 tuning (W = 40) did not improve 5-seed test RMSE (14.24 ± 0.77 vs. 14.26 ± 0.23; NASA 416.8 ± 72.4 vs. 424.9 ± 48.7) while more than tripling cross-seed variance—consistent with overfitting to the 20 validation engines—and all Sprint 3 epistemic uncertainty and conservative shifting analyses use this default W = 30 configuration. "
         "<i>Multi-Subset Caveat:</i> While the LSTM achieves the lowest RMSE across all four subsets, its weak NASA score on multi-regime FD002 (2911.2 vs 1498.2 for RF) "
         "and FD004 (9297.6 vs 2910.6 for RF and 3462.4 for CNN) highlights vulnerability to occasional late outliers under compound operating dynamics. "
         "This motivates Sprint 4's cost-aware decision layer before deploying deep models to operational fleet environments.", s["body"]

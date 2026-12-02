@@ -134,7 +134,7 @@ This controlled 5-seed ablation provides empirical support that decoupling opera
 ## 4. Hyperparameter Optimization with Optuna (Task 3.1)
 
 ### 4.1 Strict Validation-Only Optimization Protocol
-A foundational academic requirement of this capstone is **zero data leakage from the test set**. Optuna's Tree-structured Parzen Estimator (TPE) algorithm (`scripts/tune_optuna.py`) evaluated **exclusively on the 20 validation engines** (units 81–100) across 30 trials per architecture (`seed=42`, `epochs=15`). No Optuna trial evaluated the test set. After search completion, the winning trial's hyperparameters were retrained (`epochs=35`) for test evaluation.
+A foundational academic requirement of this capstone is **zero data leakage from the test set**. Optuna's Tree-structured Parzen Estimator (TPE) algorithm (`scripts/tune_optuna.py`) evaluated **exclusively on the 20 validation engines** (units 81–100) across 30 trials per architecture (`seed=42`, `epochs=15`). No Optuna trial evaluated the test set. After search completion, the winning configuration was retrained (`epochs=35`) and evaluated on the test set **once per seed** (5 fixed seeds for Stacked LSTM; 1 seed for 1D-CNN).
 
 ### 4.2 Search Space and Winning Configurations
 
@@ -258,10 +258,9 @@ where $\alpha \ge 0$ is a risk-aversion multiplier.
 ## 7. Final Model Selection & Sprint 4 Decision Layer Roadmap
 
 ### 7.1 Final Model Selection
-Following the governance protocol of selecting models **solely on validation set metrics**:
-- **Selected Champion Model:** **PyTorch Stacked LSTM**
-- **Validation Metric Justification:** Validated lowest RMSE on FD001 (11.31 on Seed 42 / 11.47 ± 0.13 over 5 seeds tuned; 13.24 ± 0.22 baseline vs. 14.34 tuned / 16.00 ± 0.52 baseline for 1D-CNN, 18.46 ± 0.18 for XGBoost, and 19.44 ± 0.08 for Random Forest).
-- **Configuration Specification:** Sprint 3 uncertainty quantification and conservative shifting analyses use the baseline Stacked LSTM configuration ($W=30$, 2 layers: 64 and 32 units, dropout 0.20, Seed 42; test RMSE 14.00, NASA 419.6). The Optuna-tuned configuration (**Trial 17**: $W=40$, hidden units 32/64, dropout 0.20, lr 0.00587) achieves lower validation RMSE (11.47 ± 0.13 vs 13.24 ± 0.22), but full 5-seed test evaluation yields **14.24 ± 0.77 cycles** (NASA 416.8 ± 72.4)—virtually unchanged mean test accuracy with higher variance compared to the baseline (14.26 ± 0.23, NASA 424.9 ± 48.7), which is consistent with overfitting to the 20 validation engines. Accordingly, the lower-variance baseline $W=30$ configuration remains the primary candidate entering Sprint 4.
+Following the governance protocol of selecting architectures on validation metrics while requiring multi-seed generalization before adopting tuned settings:
+- **Selected Champion Model:** **Default PyTorch Stacked LSTM ($W = 30$, 2 layers: 64 and 32 hidden units, dropout 0.20, $\text{lr} = 0.001$)**
+- **Selection Justification:** Among architectures, the Stacked LSTM achieved the lowest validation RMSE on FD001 (13.24 ± 0.22 baseline and 11.47 ± 0.13 tuned vs. 16.00 ± 0.52 baseline / 14.34 tuned for 1D-CNN, 18.46 ± 0.18 for XGBoost, and 19.44 ± 0.08 for Random Forest). Between the default and Optuna-tuned LSTM configurations, the **default $W = 30$ LSTM** is selected as the champion because Trial 17 tuning ($W = 40$, hidden 32/64, lr 0.00587) did not improve 5-seed test RMSE (**14.24 ± 0.77** vs **14.26 ± 0.23** cycles; NASA **416.8 ± 72.4** vs **424.9 ± 48.7**) while more than tripling cross-seed variance (consistent with overfitting to the 20 validation engines), and all Sprint 3 epistemic uncertainty and conservative shifting analyses use this default $W = 30$ configuration (Seed 42: test RMSE 14.00, NASA 419.6).
 - **Nuanced Multi-Subset Caveat:** While the LSTM achieves the lowest RMSE across all four subsets, its raw NASA scores on multi-regime datasets FD002 (2911.2 vs 1498.2 for RF) and FD004 (9297.6 vs 2910.6 for RF and 3462.4 for CNN) reflect vulnerability to occasional late outliers. This motivates Sprint 4's cost-aware decision layer and conservative shifting before deploying recurrent neural networks into operational aviation environments.
 
 ### 7.2 Sprint 4 Architectural Roadmap: Cost-Aware Maintenance Decision Support Layer (Sprint 4: 7–21 Dec 2026; Progress Report 4 due 21 Dec 2026)
