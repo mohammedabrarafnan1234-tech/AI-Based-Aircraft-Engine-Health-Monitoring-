@@ -74,6 +74,7 @@ The core technical objective of this capstone is to solve two persistent challen
 └── results/                                    # Experimental outputs, benchmark summaries, and charts
     ├── sprint3_benchmark_summary.json          # 5-seed benchmark metrics across FD001–FD004
     ├── clustering_ablation_fd002.json          # Controlled 5-seed FD002 clustering ablation metrics
+    ├── clustering_ablation_fd002_output.txt    # Raw terminal log of 5-seed FD002 ablation run
     ├── optuna_tuning_results.json              # Optuna study trials, winning params, and metrics
     ├── optuna_tuned_5seed.json                 # 5-seed test verification of Optuna 0-based Trial 17 LSTM
     ├── eval_optuna_5seed_output.txt            # Raw terminal log of 5-seed Trial 17 evaluation
@@ -201,10 +202,10 @@ Tuned strictly on the 20 validation engines (zero test leakage) across 30 TPE tr
 
 | Model Architecture | Optimal Hyperparameters Found | Best Validation Trial (0-Based Index) | Test Benchmark (Mean ± Population Std, `ddof=0`) |
 | :--- | :--- | :---: | :---: |
-| **Stacked LSTM** | Window $W=40$, Hidden $(32, 64)$, Dropout $0.20$, LR $0.00587$ | **Trial 17**: **11.31 Cycles** (5-seed Val: 11.47 ± 0.13) | **5-Seed Test: 14.24 ± 0.77 Cycles**, NASA 416.8 ± 72.4 *(Seed 42: 13.52, NASA 378.1)* |
-| **1D-CNN** | Window $W=40$, Filters $(32, 64, 64)$, Kernels $(7, 3, 5)$, Dropout $0.25$, LR $0.00069$ | **Trial 25**: **14.34 Cycles** | **Seed 42 Test: 15.49 Cycles**, NASA 468.2 *(single run; 5-seed not run)* |
+| **Stacked LSTM** | Window $W=40$, Hidden $(32, 64)$, Dropout $0.20$, LR $0.00587$ | **Trial 17**: 5-seed Val **11.47 ± 0.13** *(best-of-30 Seed 42: 11.31)* | **5-Seed Test: 14.24 ± 0.77 Cycles**, NASA 416.8 ± 72.4 *(Seed 42: 13.52, NASA 378.1)* |
+| **1D-CNN** | Window $W=40$, Filters $(32, 64, 64)$, Kernels $(7, 3, 5)$, Dropout $0.25$, LR $0.00069$ | **Trial 25**: best-of-30 Val **14.34 Cycles** | **Seed 42 Test: 15.49 Cycles**, NASA 468.2 *(single run; 5-seed not run)* |
 
-*(Note: Although Optuna lowered LSTM validation RMSE from 13.24 ± 0.22 to 11.47 ± 0.13 cycles, 5-seed test evaluation of 0-based Trial 17 yielded 14.24 ± 0.77 cycles vs the default baseline's 14.26 ± 0.23—effectively unchanged mean test accuracy while more than tripling the cross-seed standard deviation, which is consistent with overfitting to the 20 validation engines. The default `W = 30` Stacked LSTM is retained as champion).*
+*(Note: On the matched 5-seed validation comparison, Optuna lowered LSTM validation RMSE from 13.24 ± 0.22 to 11.47 ± 0.13 cycles—best-of-30 Seed 42 value 11.31 carries selection bias—yet 5-seed test evaluation of 0-based Trial 17 yielded 14.24 ± 0.77 cycles vs the default baseline's 14.26 ± 0.23, more than tripling the cross-seed standard deviation, which is consistent with overfitting to the 20 validation engines. The default `W = 30` Stacked LSTM is retained as champion).*
 
 ---
 

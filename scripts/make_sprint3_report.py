@@ -232,7 +232,7 @@ def generate_pdf_report(
             Paragraph("<b>3.1</b>", s["table_cell_bold"]),
             Paragraph("Hyperparameter tuning with Optuna on validation engines", s["table_cell"]),
             Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]),
-            Paragraph("TPE Bayesian search (30 trials) conducted strictly on 20 validation engines (zero test leakage). Winning LSTM Trial 17 (W=40, hidden 32/64, dropout 0.20, lr 0.00587) lowered val RMSE from 13.24 ± 0.22 to 11.31 (Seed 42; 11.47 ± 0.13 over 5 seeds). Full 5-seed test evaluation yielded 14.24 ± 0.77 cycles, NASA 416.8 ± 72.4 (Seed 42: 13.52, NASA 378.1) vs. default 14.26 ± 0.23, NASA 424.9 ± 48.7—consistent with overfitting to the 20 validation engines. Winning 1D-CNN Trial 25 achieved val RMSE 14.34 (Seed 42 test RMSE 15.49, NASA 468.2).", s["table_cell"]),
+            Paragraph("TPE Bayesian search (30 trials, 0-based indices 0–29) conducted strictly on 20 validation engines (zero test leakage). Winning LSTM 0-based Trial 17 (W=40, hidden 32/64, dropout 0.20, lr 0.00587) lowered 5-seed val RMSE from 13.24 ± 0.22 to 11.47 ± 0.13 (best-of-30 Seed 42 trial: 11.31, which carries selection bias). Full 5-seed test evaluation yielded 14.24 ± 0.77 cycles, NASA 416.8 ± 72.4 (Seed 42: 13.52, NASA 378.1) vs. default 14.26 ± 0.23, NASA 424.9 ± 48.7—consistent with overfitting to the 20 validation engines. Winning 1D-CNN 0-based Trial 25 achieved best-of-30 val RMSE 14.34 (Seed 42 test RMSE 15.49, NASA 468.2).", s["table_cell"]),
         ],
         [
             Paragraph("<b>3.2</b>", s["table_cell_bold"]),
@@ -396,9 +396,9 @@ def generate_pdf_report(
         "Hyperparameter optimization was executed using Optuna's Tree-structured Parzen Estimator (TPE) across 30 trials per architecture (0-based trial index 0–29). "
         "<b>Rigorous Academic Safeguard:</b> The optimization objective evaluated performance strictly on the "
         "<b>20 validation engines</b> (units 81–100), with <b>zero exposure to the test engines</b> during search; after search, the winning configuration was evaluated on the test set <b>once per seed</b> (5 seeds for LSTM, 1 seed for CNN). "
-        "For Stacked LSTM, the best validation configuration was <b>0-based Trial 17</b> (study.best_trial.number = 17; Val RMSE 11.31 vs baseline 13.24 ± 0.22). "
-        "Retraining Trial 17 across all 5 benchmark seeds (scripts/eval_optuna_5seed.py) yielded Val RMSE <b>11.47 ± 0.13</b> and Test RMSE <b>14.24 ± 0.77 cycles</b> "
-        "(NASA <b>416.8 ± 72.4</b>; Seed 42: 13.52, NASA 378.1; individual seeds: 13.52, 14.02, 15.67, 14.30, 13.68)—virtually identical mean test RMSE to the default baseline "
+        "For Stacked LSTM, the winning configuration was <b>0-based Trial 17</b> (study.best_trial.number = 17; best-of-30 Seed 42 val RMSE 11.31, which carries selection bias). "
+        "Retraining Trial 17 across all 5 benchmark seeds (scripts/eval_optuna_5seed.py) gives the matched validation comparison: 5-seed Val RMSE <b>11.47 ± 0.13</b> vs. baseline <b>13.24 ± 0.22</b>, "
+        "and 5-seed Test RMSE <b>14.24 ± 0.77 cycles</b> (NASA <b>416.8 ± 72.4</b>; Seed 42: 13.52, NASA 378.1; individual seeds: 13.52, 14.02, 15.67, 14.30, 13.68)—virtually identical mean test RMSE to the default baseline "
         "(14.26 ± 0.23, NASA 424.9 ± 48.7) while more than tripling the cross-seed standard deviation (3.35×). This validation-to-test gap and higher cross-seed standard deviation are <b>consistent with overfitting to the 20 validation engines</b>.", s["body"]
     ))
 
@@ -423,7 +423,7 @@ def generate_pdf_report(
             Paragraph("<b>Stacked LSTM</b>", s["table_cell_bold"]),
             Paragraph("Hidden 1: [32, 64, 128]<br/>Hidden 2: [16, 32, 64]<br/>Dropout: [0.1, 0.4]<br/>LR: [1e-4, 1e-2]<br/>Window: [20, 30, 40]", s["table_cell"]),
             Paragraph(lstm_param_str, s["table_cell"]),
-            Paragraph(f"<b>Trial 17 (0-based)</b><br/>{lstm_val_rmse:.2f} Cycles<br/><font color='#64748B' size=6>(5-seed: 11.47±0.13)</font>", s["table_cell_bold"]),
+            Paragraph(f"<b>Trial 17 (0-based)</b><br/>5-seed: 11.47 ± 0.13<br/><font color='#64748B' size=6>(best-of-30: {lstm_val_rmse:.2f})</font>", s["table_cell_bold"]),
             Paragraph("<b>14.24 ± 0.77 Cycles</b><br/>NASA: 416.8 ± 72.4<br/><font color='#64748B' size=6>(Seed 42: 13.52)</font>", s["table_cell_bold"]),
         ],
         [

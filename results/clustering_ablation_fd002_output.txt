@@ -1,0 +1,26 @@
+=====================================================================================
+FD002 CONTROLLED CLUSTERING ABLATION (BENCHMARK RANDOM FOREST, 5 SEEDS)
+=====================================================================================
+Verified identical controls: 17 sensors (['sensor_2', 'sensor_3', 'sensor_4', 'sensor_6', 'sensor_7', 'sensor_8', 'sensor_9', 'sensor_10', 'sensor_11', 'sensor_12', 'sensor_13', 'sensor_14', 'sensor_15', 'sensor_16', 'sensor_17', 'sensor_20', 'sensor_21']), W=30, X_train_tab=(37071, 102), X_test_tab=(259, 102)
+
+--- Running: with_clustering ---
+[RF | Seed 42] Val RMSE: 20.79 | Test RMSE: 17.69 | NASA Score: 1489.0 (2.9s)
+[RF | Seed 123] Val RMSE: 20.82 | Test RMSE: 17.65 | NASA Score: 1460.0 (2.9s)
+[RF | Seed 456] Val RMSE: 20.79 | Test RMSE: 17.69 | NASA Score: 1516.9 (2.9s)
+[RF | Seed 789] Val RMSE: 20.86 | Test RMSE: 17.86 | NASA Score: 1550.7 (2.9s)
+[RF | Seed 2026] Val RMSE: 20.93 | Test RMSE: 17.54 | NASA Score: 1474.6 (2.9s)
+
+--- Running: without_clustering ---
+[RF | Seed 42] Val RMSE: 22.91 | Test RMSE: 20.12 | NASA Score: 2542.1 (3.0s)
+[RF | Seed 123] Val RMSE: 22.92 | Test RMSE: 20.48 | NASA Score: 2753.7 (3.0s)
+[RF | Seed 456] Val RMSE: 22.96 | Test RMSE: 20.39 | NASA Score: 2673.4 (3.0s)
+[RF | Seed 789] Val RMSE: 22.96 | Test RMSE: 20.10 | NASA Score: 2459.2 (3.0s)
+[RF | Seed 2026] Val RMSE: 22.91 | Test RMSE: 20.12 | NASA Score: 2765.6 (3.0s)
+
+=====================================================================================
+WITH 6-CLUSTER KMEANS:   RMSE = 17.69 ± 0.10 (ddof=0) | NASA = 1498.2 ± 32.3
+WITHOUT CLUSTERING:      RMSE = 20.24 ± 0.16 (ddof=0) | NASA = 2638.8 ± 120.1
+CLUSTERING REDUCTION:    RMSE -2.55 cycles (-12.6%) | NASA -1140.6 (-43.2%)
+REMOVAL PENALTY:         RMSE +14.4% | NASA +76.1%
+✓ Saved to results/clustering_ablation_fd002.json
+=====================================================================================
