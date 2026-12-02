@@ -1,0 +1,17 @@
+=====================================================================================
+5-SEED EVALUATION OF OPTUNA-TUNED STACKED LSTM (FD001, Best Trial #17)
+Best Params: {'window_size': 40, 'hidden_dim1': 32, 'hidden_dim2': 64, 'dropout': 0.2, 'learning_rate': 0.0058720422721734505}
+=====================================================================================
+[LSTM | Seed 42] Val RMSE: 11.31 | Test RMSE: 13.52 | NASA Score: 378.1 (32.3s)
+[LSTM | Seed 123] Val RMSE: 11.66 | Test RMSE: 14.02 | NASA Score: 407.6 (25.6s)
+[LSTM | Seed 456] Val RMSE: 11.41 | Test RMSE: 15.67 | NASA Score: 558.0 (31.9s)
+[LSTM | Seed 789] Val RMSE: 11.37 | Test RMSE: 14.30 | NASA Score: 383.3 (33.0s)
+[LSTM | Seed 2026] Val RMSE: 11.58 | Test RMSE: 13.68 | NASA Score: 357.1 (26.8s)
+
+=====================================================================================
+TUNED LSTM (Trial #17, 5 Seeds):
+  Val  RMSE: 11.47 ± 0.13 (ddof=0) | ± 0.15 (ddof=1)
+  Test RMSE: 14.24 ± 0.77 (ddof=0) | ± 0.86 (ddof=1)
+  Test NASA: 416.8 ± 72.4 (ddof=0) | ± 81.0 (ddof=1)
+✓ Saved to results/optuna_tuned_5seed.json
+=====================================================================================
