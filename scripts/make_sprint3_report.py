@@ -533,11 +533,11 @@ def generate_pdf_report(
     ))
     story.append(Spacer(1, 5))
 
-    story.append(Paragraph(
+    shift_intro = Paragraph(
         "<b>Conservative Uncertainty-Guided RUL Shifting Sensitivity Analysis (y_shifted = y_hat - α * σ):</b> "
         "The shift table below displays an exploratory post-hoc sensitivity sweep computed by verify_uncertainty.py "
         "(to prevent test leakage, α is not chosen from test scores; operational α* will be calibrated on validation in Sprint 4):", s["body"]
-    ))
+    )
 
     shift_table_data = [
         [Paragraph("Alpha (α)", s["table_header"]), Paragraph("NASA Score (S)", s["table_header"]), Paragraph("Score Reduction (%)", s["table_header"]), Paragraph("Late Prediction %", s["table_header"]), Paragraph("Early Prediction %", s["table_header"]), Paragraph("Test RMSE (Cycles)", s["table_header"]), Paragraph("Test MAE (Cycles)", s["table_header"])],
@@ -551,7 +551,7 @@ def generate_pdf_report(
         [Paragraph("1.5", s["table_cell"]), Paragraph("293.9", s["table_cell"]), Paragraph("-30.0%", s["table_cell"]), Paragraph("28.0%", s["table_cell"]), Paragraph("72.0%", s["table_cell"]), Paragraph("15.10", s["table_cell"]), Paragraph("11.64", s["table_cell"])],
         [Paragraph("2.0 (Max Conservatism)", s["table_cell"]), Paragraph("359.8", s["table_cell"]), Paragraph("-14.3%", s["table_cell"]), Paragraph("<b>19.0%</b>", s["table_cell_bold"]), Paragraph("81.0%", s["table_cell"]), Paragraph("17.12", s["table_cell"]), Paragraph("13.35", s["table_cell"])],
     ]
-    t_shift = Table(shift_table_data, colWidths=[80, 75, 75, 70, 70, 68, 66])
+    t_shift = Table(shift_table_data, colWidths=[80, 75, 75, 70, 70, 68, 66], repeatRows=1)
     t_shift.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B365D")),
         ("ALIGN", (0, 0), (-1, -1), "LEFT"),
@@ -559,8 +559,7 @@ def generate_pdf_report(
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
         ("PADDING", (0, 0), (-1, -1), 2.5),
     ]))
-    story.append(t_shift)
-    story.append(Spacer(1, 5))
+    story.append(KeepTogether([shift_intro, t_shift, Spacer(1, 5)]))
 
     story.append(Paragraph(
         "<b>Shifting Dynamics & Bias Correction:</b> The NASA penalty curve bottoms out near <b>α ≈ 1.0</b> at <b>276.8</b> (a 34.0% reduction from baseline 419.6), "
