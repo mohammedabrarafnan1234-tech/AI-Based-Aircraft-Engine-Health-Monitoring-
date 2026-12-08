@@ -1,0 +1,31 @@
+{
+  "n_requests": 30,
+  "mc_passes": 50,
+  "mean_ms": 3.97,
+  "p50_ms": 3.9,
+  "p95_ms": 4.52,
+  "min_ms": 3.7,
+  "max_ms": 4.65,
+  "health": {
+    "status": "ok",
+    "model_dir": "models/champion_lstm_w30",
+    "window_size": 30,
+    "n_sensors": 14,
+    "sigma_scale_90": 2.1252,
+    "q90_conformal": 3.4956
+  },
+  "sample_response": {
+    "engine_id": "FD001-TEST-001",
+    "predicted_rul": 70.57,
+    "raw_sigma": 8.39,
+    "calibrated_sigma": 17.82,
+    "ci_90_lower": 41.25,
+    "ci_90_upper": 99.88,
+    "horizon_cycles": 10.0,
+    "failure_probability": 0.0003,
+    "renewal_threshold_tau": 0.0054,
+    "recommended_action": "CONTINUE_OPERATION",
+    "latency_ms": 2.55,
+    "model_version": "champion_lstm_w30_v1"
+  }
+}

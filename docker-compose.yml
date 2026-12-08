@@ -1,0 +1,9 @@
+services:
+  rul-api:
+    build: .
+    container_name: turbofan-rul-api
+    ports:
+      - "8000:8000"
+    environment:
+      - RUL_MODEL_DIR=models/champion_lstm_w30
+    restart: unless-stopped

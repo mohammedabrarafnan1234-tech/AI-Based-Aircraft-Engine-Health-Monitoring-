@@ -4,7 +4,7 @@
 **Student:** Mohammed Abrar (Matriculation No. 97193111)  
 **Supervisor:** Dr. Humera Noor  
 **GitHub Repository:** [https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-](https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-)  
-**Execution Environment:** Apple Silicon (macOS arm64), Python 3.12, PyTorch 2.15.0, Scikit-Learn 1.9.1, XGBoost 3.2.0, Optuna 5.1.0, ReportLab 5.1.0  
+**Execution Environment:** Apple Silicon (macOS arm64), Python 3.11+, PyTorch 2.15.0, Scikit-Learn 1.9.1, XGBoost 3.2.0, Optuna 5.1.0, FastAPI 0.165.2, ReportLab 5.1.0  
 
 ---
 
@@ -22,15 +22,32 @@ The core technical objective of this capstone is to solve two persistent challen
 
 ```
 ├── README.md                                   # Master project documentation & quickstart guide
+├── Makefile                                    # One-command setup, test, sprint4, report4, and API targets
+├── Dockerfile                                  # Containerized FastAPI inference service
+├── docker-compose.yml                          # Single-command Docker Compose deployment
 ├── Sprint_1_Deliverables.md                    # Sprint 1 charter: Literature review, EDA, preprocessing
 ├── Sprint_2_Deliverables.md                    # Sprint 2 charter: Baselines, deep models, and initial benchmarks
 ├── Sprint_3_Deliverables.md                    # Sprint 3 charter: Multi-condition, Optuna, UQ & error shifting
+├── Sprint_4_Deliverables.md                    # Sprint 4 charter: Conformal calibration, renewal cost & API
 ├── requirements.txt                            # Pinned production environment dependencies
+├── .github/workflows/ci.yml                    # GitHub Actions CI running pytest & syntax checks on push/PR
 ├── verify_uncertainty.py                       # Single source of truth verification script for Sprint 3
 ├── lstm_fd001_mc.csv                           # Test inference predictions with 50-pass MC Dropout mean & sigma
 ├── lstm_fd001_ensemble.csv                     # Test inference predictions with 5-seed Deep Ensemble mean & sigma
 ├── capstone_run.py                             # Unified CLI runner for end-to-end execution
 ├── make_sprint_reports.py                      # Master PDF report generation orchestrator
+│
+├── api/                                        # Production inference prototype (Sprint 4)
+│   └── main.py                                 # FastAPI /health & /predict service (3.97 ms mean latency)
+│
+├── models/champion_lstm_w30/                   # Versioned champion model artifact (64/16/20 leak-free split)
+│   ├── model.pt                                # Default W=30 Stacked LSTM weights
+│   ├── preprocessor.json                       # Sensor columns & MinMax bounds fitted on 64 train engines
+│   ├── calibration.json                        # Split conformal quantiles & Gaussian scale fitted on 20 cal engines
+│   └── MODEL_CARD.md                           # Intended use, data, metrics, calibration & limitations
+│
+├── tests/                                      # Automated pytest unit & API integration tests
+│   └── test_pipeline.py                        # 7 tests: zero-leakage split, metrics, conformal, renewal policy, API
 │
 ├── data/
 │   ├── raw/                                    # C-MAPSS datasets (FD001, FD002, FD003, FD004)
@@ -43,9 +60,11 @@ The core technical objective of this capstone is to solve two persistent challen
 │   ├── Progress_Report_1.pdf                   # Sprint 1 PDF (Branded, ReportLab)
 │   ├── Progress_Report_2.pdf                   # Sprint 2 PDF (Branded, ReportLab)
 │   ├── Progress_Report_3.pdf                   # Sprint 3 PDF (Branded, ReportLab)
+│   ├── Progress_Report_4.pdf                   # Sprint 4 PDF (Branded, ReportLab)
 │   ├── Report_1_Data_Understanding_Preprocessing.md
 │   ├── Report_2_Baselines_and_Deep_Models.md
-│   └── Report_3_MultiCondition_Uncertainty_Tuning.md
+│   ├── Report_3_MultiCondition_Uncertainty_Tuning.md
+│   └── Report_4_CostAware_Decision_Support.md
 │
 ├── scripts/                                    # Pipeline execution & analysis scripts
 │   ├── download_cmapss.py                      # Automated dataset downloader
@@ -55,8 +74,13 @@ The core technical objective of this capstone is to solve two persistent challen
 │   ├── eval_optuna_5seed.py                    # Reproducible 5-seed evaluation of Optuna Trial 17 LSTM
 │   ├── evaluate_uncertainty.py                 # MC Dropout & Deep Ensemble evaluator
 │   ├── error_analysis_shifting.py              # Diagnostic regime breakdown & conservative shifting
-│   ├── generate_sprint3_charts.py              # High-resolution publication chart generator
-│   └── make_sprint3_report.py                  # ReportLab PDF compiler for Progress Report 3
+│   ├── generate_sprint3_charts.py              # Sprint 3 publication chart generator
+│   ├── make_sprint3_report.py                  # ReportLab PDF compiler for Progress Report 3
+│   ├── run_sprint4_oof_calibration.py          # 5-fold × 5-seed OOF calibration + 64/16/20 artifact packaging
+│   ├── run_sprint4_policy_simulation.py        # Full run-to-failure renewal-cost simulation & sensitivity sweep
+│   ├── generate_sprint4_charts.py              # Sprint 4 publication chart generator
+│   ├── make_sprint4_report.py                  # ReportLab PDF compiler for Progress Report 4
+│   └── benchmark_api.py                        # FastAPI /predict latency & payload verification benchmark
 │
 ├── src/                                        # Core modular Python package
 │   ├── eda.py                                  # Sensor variance and degradation exploration
@@ -67,6 +91,10 @@ The core technical objective of this capstone is to solve two persistent challen
 │   │   ├── baselines.py                        # Random Forest & XGBoost tabular regressors
 │   │   ├── deep_models.py                      # PyTorch Stacked LSTM & 1D-CNN architectures
 │   │   └── unified_trainer.py                  # Multi-seed training, validation, and evaluation harness
+│   ├── uncertainty/
+│   │   └── conformal.py                        # Split conformal calibration, bootstrap CIs, calibrated P(RUL<=h)
+│   ├── decision/
+│   │   └── cost_policy.py                      # Renewal-cost simulator, tau_renewal*, nested CV policy evaluation
 │   └── utils/
 │       ├── data_loader.py                      # C-MAPSS dataset parser & schema validator
 │       └── metrics.py                          # RMSE, MAE, and NASA PHM 2008 Asymmetric Scoring
@@ -80,11 +108,15 @@ The core technical objective of this capstone is to solve two persistent challen
     ├── eval_optuna_5seed_output.txt            # Raw terminal log of 5-seed Trial 17 evaluation
     ├── uncertainty_metrics.json                # Coverage, interval widths, and correlation metrics
     ├── error_analysis_and_shifting.json        # Regime breakdown, worst-10 audit, and shift table
-    └── sprint3_charts/                         # Publication-ready visualization figures
-        ├── benchmark_multisubset_comparison.png
-        ├── optuna_tuning_convergence.png
-        ├── uncertainty_calibration_coverage.png
-        └── error_analysis_and_shifting_curve.png
+    ├── sprint4_calibration_results.json        # 5-fold OOF & 64/16/20 split conformal calibration results
+    ├── sprint4_policy_results.json             # 5-seed renewal-cost simulation, sensitivity sweep & Unit 34 trace
+    ├── api_latency_benchmark.json              # FastAPI /predict latency stats (mean 3.97 ms, p95 4.52 ms)
+    ├── sprint3_charts/                         # Sprint 3 visualization figures
+    └── sprint4_charts/                         # Sprint 4 visualization figures
+        ├── calibration_reliability_curve.png
+        ├── policy_comparison_bar.png
+        ├── sensitivity_cost_ratio.png
+        └── example_engine_timeline.png
 ```
 
 ---
@@ -157,10 +189,17 @@ Empirically verify 90% coverage, error correlations, worst-10 audit, and conserv
 python3 verify_uncertainty.py --csv lstm_fd001_mc.csv
 ```
 
-### 7. Compile Publication PDF Progress Reports (Task 3.5)
-Generate branded, submission-ready PDF milestone progress reports using ReportLab:
+### 7. Sprint 4: Conformal Calibration, Renewal-Cost Simulation, API & Tests
+Run the full Sprint 4 calibration, policy simulation, chart generation, PDF compilation, and pytest suite via `Makefile`:
 ```bash
-python3 scripts/make_sprint3_report.py
+make test       # Run 7 unit & FastAPI integration tests (pytest)
+make sprint4    # Run 5-fold x 5-seed OOF calibration + full run-to-failure policy simulation
+make report4    # Generate Sprint 4 charts and compile reports/Progress_Report_4.pdf
+make api        # Launch FastAPI service on http://127.0.0.1:8000 (/health, /predict, /docs)
+```
+Or launch the containerized FastAPI service with Docker:
+```bash
+docker compose up --build
 ```
 
 ---
@@ -245,6 +284,34 @@ $$\hat{y}_{shifted}(\alpha) = \hat{y} - \alpha \cdot \sigma_i$$
 
 ---
 
+### 5. Sprint 4: Split Conformal Calibration & Renewal-Cost Decision Support (FD001, 5 Seeds, `ddof=0`)
+
+#### A. Conformal Calibration Results (Before vs. After)
+Calibrated strictly without test leakage via 5-fold engine-disjoint OOF CV (× 5 seeds) and a separate 3-way split (64 train / 16 early-stop / 20 calibration engines):
+
+| Nominal Target | Nested OOF CV (5 Seeds) Raw → Calibrated | Sprint 3 Test Fleet ($N=100$) Raw → OOF Conformal | Separate 64/16/20 Test Fleet ($N=100$) Raw → Calibrated |
+| :---: | :---: | :---: | :---: |
+| **50%** | 14.9 ± 1.1% → **50.6 ± 0.2%** | 37.0% → **64.0%** (w=22.6) | 28.0% → **52.0%** (w=18.3) |
+| **80%** | 36.4 ± 3.6% → **79.8 ± 0.2%** | 58.0% → **91.0%** (w=37.4) | 51.0% → **86.0%** (w=33.2) |
+| **90%** | 48.2 ± 3.5% → **89.8 ± 0.2%** | 63.0% → **96.0%** (w=46.7) | 67.0% → **94.0%** (w=43.0) |
+
+#### B. Out-of-Sample Renewal-Cost Policy Comparison (100 Full Run-to-Failure Trajectories × 5 Seeds)
+Evaluated under illustrative cost assumptions ($C_{\text{sched}} = \$10{,}000$, $C_{\text{fail}} = \$100{,}000$, $C_{\text{waste}} = \$0$, 10-cycle MRO scheduling lead time; nested 5-fold validation tuning with zero leakage):
+
+| Maintenance Policy | Renewal Cost / Cycle ($) | Unplanned Failures (/100) | Avg Wasted Life (Cycles) | vs. RUL Threshold |
+| :--- | :---: | :---: | :---: | :---: |
+| Run-to-Failure (RTF) | $484.71 ± $0.00 | 100.0 ± 0.0 | 0.0 ± 0.0 | +598.3% |
+| Fixed-Interval PM ($T$ tuned) | $91.27 ± $0.00 | 1.0 ± 0.0 | 86.9 ± 0.0 | +31.5% |
+| Deterministic RUL Threshold ($h$ tuned) | $69.41 ± $18.56 | 3.0 ± 3.6 | 22.8 ± 2.7 | 0.0% |
+| Renewal Theory — Calibrated $\sigma$ ($\tau_{\text{renewal}}^*=0.0054$) | $65.85 ± $1.02 | **0.0 ± 0.0** | 54.4 ± 2.3 | -5.1% |
+| **Uncertainty-Aware — Calibrated $\sigma$ ($\tau$ tuned)** | **$56.86 ± $3.21** | **0.4 ± 0.5** | **24.0 ± 2.8** | **-18.1%** |
+| Oracle (Lower Bound, $t = L - 10$) | $50.94 ± $0.00 | 0.0 ± 0.0 | 10.0 ± 0.0 | -26.6% |
+
+- **Sensitivity & Break-Even:** Validation-tuned Calibrated Uncertainty-Aware outperforms Deterministic RUL Threshold at **every tested cost ratio from 2× to 50×** (−$0.99/cyc at 2×, −$12.55/cyc at 10×, −$69.86/cyc at 50×) and across all explicit wasted-life penalties ($C_{\text{waste}} \in \{\$0, \$50, \$100, \$200\}$/cycle).
+- **FastAPI Serving Prototype:** Packaged the leak-free 64/16/20 champion artifact (`models/champion_lstm_w30/`) behind a FastAPI `/health` & `/predict` service running 50-pass Dropout-only MC inference at **3.97 ms mean / 4.52 ms p95 latency**, verified by 7 passing `pytest` tests and GitHub Actions CI.
+
+---
+
 ## 📖 Milestone Deliverables
 
 | Milestone | Date / Period | Deliverable Document | Formats Available |
@@ -252,4 +319,5 @@ $$\hat{y}_{shifted}(\alpha) = \hat{y} - \alpha \cdot \sigma_i$$
 | **Sprint 1** | 26 Oct – 9 Nov 2026 | **Data Understanding & Preprocessing Pipeline** | • [Progress_Report_1.pdf](reports/Progress_Report_1.pdf)<br/>• [Report_1 Markdown](reports/Report_1_Data_Understanding_Preprocessing.md)<br/>• [Sprint_1_Deliverables.md](Sprint_1_Deliverables.md) |
 | **Sprint 2** | 9 Nov – 23 Nov 2026 | **Baselines & First Deep Models** | • [Progress_Report_2.pdf](reports/Progress_Report_2.pdf)<br/>• [Report_2 Markdown](reports/Report_2_Baselines_and_Deep_Models.md)<br/>• [Sprint_2_Deliverables.md](Sprint_2_Deliverables.md) |
 | **Sprint 3** | 23 Nov – 7 Dec 2026 | **Multi-Regime Prognostics, Optuna Tuning & Uncertainty** | • [Progress_Report_3.pdf](reports/Progress_Report_3.pdf)<br/>• [Report_3 Markdown](reports/Report_3_MultiCondition_Uncertainty_Tuning.md)<br/>• [Sprint_3_Deliverables.md](Sprint_3_Deliverables.md) |
-| **Sprint 4** | 7 Dec – 21 Dec 2026 | **Cost-Aware Decision Support Layer & Dashboard** | • *Upcoming:* Recalibration of $\sigma$ on validation engines (e.g. split conformal prediction)<br/>• *Upcoming:* First-approximation threshold $\tau^* = \frac{C_{sched}}{C_{fail}}$ (or $\frac{C_{sched} + \mathbb{E}[C_{waste}]}{C_{fail}}$), extended to a full renewal-cost / age-based replacement policy modeling later replacement of surviving engines<br/>• *Upcoming:* Streamlit fleet health monitoring dashboard |
+| **Sprint 4** | 7 Dec – 21 Dec 2026 | **Calibrated Uncertainty & Cost-Aware Decision Support** | • [Progress_Report_4.pdf](reports/Progress_Report_4.pdf)<br/>• [Report_4 Markdown](reports/Report_4_CostAware_Decision_Support.md)<br/>• [Sprint_4_Deliverables.md](Sprint_4_Deliverables.md)<br/>• [Model Card](models/champion_lstm_w30/MODEL_CARD.md) |
+| **Sprint 5** | 21 Dec – 4 Jan 2027 | **Fleet Dashboard, MLflow, Stress Tests & Final Thesis** | • *Upcoming:* Interactive Streamlit dashboard connected to FastAPI<br/>• *Upcoming:* MLflow tracking, sensor-noise robustness suite & Final Capstone Report |

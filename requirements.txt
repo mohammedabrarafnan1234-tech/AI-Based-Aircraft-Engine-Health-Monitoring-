@@ -14,3 +14,11 @@ seaborn>=0.12.0
 optuna>=3.2.0
 pyyaml>=6.0
 tqdm>=4.65.0
+reportlab>=4.0.0
+
+# Model Serving, Testing & API Prototyping (Sprint 4)
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic>=2.0.0
+pytest>=8.0.0
+httpx>=0.27.0

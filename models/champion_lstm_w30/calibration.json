@@ -1,0 +1,18 @@
+{
+  "method": "Split conformal on standardized residuals |y - mu| / sigma (20 separate calibration engines 81-100)",
+  "mc_passes": 50,
+  "quantiles": {
+    "50": 1.3221,
+    "60": 1.6213,
+    "70": 2.0126,
+    "80": 2.5743,
+    "90": 3.4956,
+    "95": 4.5457
+  },
+  "sigma_scale_90": 2.1252,
+  "default_cost_config": {
+    "c_sched": 10000.0,
+    "c_fail": 100000.0,
+    "c_waste": 0.0
+  }
+}

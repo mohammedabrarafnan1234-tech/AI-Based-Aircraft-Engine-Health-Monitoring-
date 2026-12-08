@@ -1,0 +1,85 @@
+{
+  "subset": "FD001",
+  "window_size": 30,
+  "rul_max": 125.0,
+  "retained_sensors": [
+    "sensor_2",
+    "sensor_3",
+    "sensor_4",
+    "sensor_7",
+    "sensor_8",
+    "sensor_9",
+    "sensor_11",
+    "sensor_12",
+    "sensor_13",
+    "sensor_14",
+    "sensor_15",
+    "sensor_17",
+    "sensor_20",
+    "sensor_21"
+  ],
+  "global_scalers": {
+    "sensor_2": [
+      641.21,
+      644.53
+    ],
+    "sensor_3": [
+      1571.04,
+      1614.93
+    ],
+    "sensor_4": [
+      1386.43,
+      1441.49
+    ],
+    "sensor_7": [
+      549.85,
+      556.06
+    ],
+    "sensor_8": [
+      2387.9,
+      2388.56
+    ],
+    "sensor_9": [
+      9021.73,
+      9244.59
+    ],
+    "sensor_11": [
+      46.86,
+      48.53
+    ],
+    "sensor_12": [
+      518.83,
+      523.38
+    ],
+    "sensor_13": [
+      2387.88,
+      2388.56
+    ],
+    "sensor_14": [
+      8102.82,
+      8293.72
+    ],
+    "sensor_15": [
+      8.3279,
+      8.5848
+    ],
+    "sensor_17": [
+      388.0,
+      399.0
+    ],
+    "sensor_20": [
+      38.16,
+      39.43
+    ],
+    "sensor_21": [
+      22.9071,
+      23.6127
+    ]
+  },
+  "architecture": {
+    "input_dim": 14,
+    "hidden_dim1": 64,
+    "hidden_dim2": 32,
+    "dropout": 0.2
+  }
+}
