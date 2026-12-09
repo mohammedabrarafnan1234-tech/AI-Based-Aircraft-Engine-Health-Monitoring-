@@ -304,11 +304,13 @@ Evaluated under illustrative cost assumptions ($C_{\text{sched}} = \$10{,}000$, 
 | Fixed-Interval PM ($T$ tuned) | $91.27 ± $0.00 | 1.0 ± 0.0 | 86.9 ± 0.0 | +31.5% |
 | Deterministic RUL Threshold ($h$ tuned) | $69.41 ± $18.56 | 3.0 ± 3.6 | 22.8 ± 2.7 | 0.0% |
 | Renewal Theory — Calibrated $\sigma$ ($\tau_{\text{renewal}}^*=0.0054$) | $65.85 ± $1.02 | **0.0 ± 0.0** | 54.4 ± 2.3 | -5.1% |
+| **Uncertainty-Aware — Raw $\sigma$ ($\tau$ tuned)** | **$57.29 ± $2.70** | **0.6 ± 0.5** | **22.3 ± 1.3** | **-17.5%** |
 | **Uncertainty-Aware — Calibrated $\sigma$ ($\tau$ tuned)** | **$56.86 ± $3.21** | **0.4 ± 0.5** | **24.0 ± 2.8** | **-18.1%** |
 | Oracle (Lower Bound, $t = L - 10$) | $50.94 ± $0.00 | 0.0 ± 0.0 | 10.0 ± 0.0 | -26.6% |
 
-- **Sensitivity & Break-Even:** Validation-tuned Calibrated Uncertainty-Aware outperforms Deterministic RUL Threshold at **every tested cost ratio from 2× to 50×** (−$0.99/cyc at 2×, −$12.55/cyc at 10×, −$69.86/cyc at 50×) and across all explicit wasted-life penalties ($C_{\text{waste}} \in \{\$0, \$50, \$100, \$200\}$/cycle).
-- **FastAPI Serving Prototype:** Packaged the leak-free 64/16/20 champion artifact (`models/champion_lstm_w30/`) behind a FastAPI `/health` & `/predict` service running 50-pass Dropout-only MC inference at **3.97 ms mean / 4.52 ms p95 latency**, verified by 7 passing `pytest` tests and GitHub Actions CI.
+- **Calibration vs. Decision Cost (Honest Finding):** With $\tau$ tuned, calibrated $\sigma$ (`$56.86`) and raw $\sigma$ (`$57.29`) differ by only `-$0.43 ± $2.24/cyc` (engine-level bootstrap 95% CI `[-2.44, +0.59]`, straddling zero), and under fixed $\tau = 0.0054$ calibration increased cost (`$65.85` vs `$57.35`). The **18.1% saving** over RUL Threshold comes from incorporating $\sigma$ at all, not from calibrating it; calibration remains essential for trustworthy coverage intervals and risk probabilities when $\tau$ cannot be tuned.
+- **Sensitivity & Paired Statistics:** Validation-tuned Uncertainty-Aware achieves **lower mean cost at every tested ratio (2×–50×, winning 4/5 seeds)**, with modest margin at 2× (`-$0.99/cyc`) and **clearly substantial separation from ~5× onward** (`-$5.17/cyc`, CI `[-7.98, -2.51]`, reaching `-$69.86/cyc` at 50×).
+- **FastAPI Serving Prototype & Evidence:** Packaged the leak-free 64/16/20 champion artifact (`models/champion_lstm_w30/`) behind a FastAPI `/health` & `/predict` service running 50-pass Dropout-only MC inference at **3.97 ms mean / 4.52 ms p95 latency** (`scripts/benchmark_api.py`), verified by verbatim `pytest -q` output (`results/pytest_sprint4_output.txt`: **7 passed**) and GitHub Actions CI.
 
 ---
 

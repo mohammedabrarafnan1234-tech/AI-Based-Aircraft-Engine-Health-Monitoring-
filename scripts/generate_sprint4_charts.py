@@ -216,8 +216,76 @@ def plot_sensitivity(pol_data: dict, out_dir: str):
     print(f"✓ Saved {out_path}")
 
 
-def plot_example_timeline(pol_data: dict, out_dir: str):
-    ex = pol_data["example_engine"]
+def plot_cost_vs_tau(pol_data: dict, out_dir: str):
+    """
+    Diagnostic figure explaining the ~66-80x gap between closed-form tau_renewal*=0.0054
+    and validation-tuned tau* (~0.355 mean, 0.45 in Fold 0), and why tuned raw vs.
+    tuned calibrated sigma achieve nearly identical decision cost.
+    """
+    curve = pol_data["cost_vs_tau_curve"]
+    taus = np.array([r["tau"] for r in curve])
+    raw_c = np.array([r["raw_cpc_mean"] for r in curve])
+    raw_s = np.array([r["raw_cpc_std"] for r in curve])
+    cal_c = np.array([r["cal_cpc_mean"] for r in curve])
+    cal_s = np.array([r["cal_cpc_std"] for r in curve])
+    cal_w = np.array([r["cal_waste_mean"] for r in curve])
+    cal_f = np.array([r["cal_failures_mean"] for r in curve])
+    oracle_c = pol_data["baseline_policy_comparison"]["oracle"]["cost_per_cycle_mean"]
+    tau_tuned_mean = pol_data["tuned_tau_summary"]["cal_mean"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.0), dpi=220)
+
+    # Panel A: Renewal Cost vs tau (log-x)
+    ax1.plot(taus, raw_c, "o--", color=PURPLE, lw=2.0, markersize=4.5, label="Raw Uncalibrated σ")
+    ax1.fill_between(taus, raw_c - raw_s, raw_c + raw_s, color=PURPLE, alpha=0.12)
+    ax1.plot(taus, cal_c, "s-", color=GREEN, lw=2.2, markersize=5, label="Conformal-Calibrated σ")
+    ax1.fill_between(taus, cal_c - cal_s, cal_c + cal_s, color=GREEN, alpha=0.14)
+    ax1.axhline(oracle_c, color=SLATE, linestyle=":", lw=1.5, label=f"Oracle Bound (${oracle_c:.2f})")
+
+    # Key vertical markers
+    ax1.axvline(0.0054, color="#2563EB", linestyle="-.", lw=1.6, label=r"Closed-form $\tau^*_{\mathrm{renewal}} = 0.0054$")
+    ax1.axvline(0.10, color=AMBER, linestyle="--", lw=1.5, label=r"Myopic $\tau_{\mathrm{myopic}} = 0.10$")
+    ax1.axvline(tau_tuned_mean, color=RED, linestyle="-", lw=1.6, label=f"Val-tuned mean τ* = {tau_tuned_mean:.2f}")
+
+    ax1.set_xscale("log")
+    ax1.set_xlim(0.0009, 0.55)
+    ax1.set_ylim(48, 96)
+    ax1.set_xlabel("Decision Risk Threshold τ on Cumulative P(RUL ≤ 10) [Log Scale]")
+    ax1.set_ylabel("Renewal Cost per Operating Cycle ($/cyc)")
+    ax1.set_title("A. Renewal Cost vs. Threshold τ (Raw vs. Calibrated σ, 10× Ratio)")
+    ax1.legend(loc="upper right", fontsize=7.0, ncol=1)
+
+    # Panel B: Waste vs Failures trade-off for Calibrated σ
+    l1 = ax2.plot(taus, cal_w, "s-", color=TEAL, lw=2.0, markersize=4.8, label="Avg Wasted Life (cycles, left)")
+    ax2_r = ax2.twinx()
+    l2 = ax2_r.plot(taus, cal_f, "D--", color=RED, lw=2.0, markersize=4.8, label="Unplanned Failures / 100 (right)")
+    ax2_r.grid(False)
+
+    ax2.axvline(0.0054, color="#2563EB", linestyle="-.", lw=1.5)
+    ax2.axvline(0.10, color=AMBER, linestyle="--", lw=1.4)
+    ax2.axvline(tau_tuned_mean, color=RED, linestyle="-", lw=1.5)
+    ax2.text(0.0058, 80, "τ=0.0054\n(54c waste,\n0 fail)", fontsize=7.2, color="#2563EB", fontweight="bold")
+    ax2.text(tau_tuned_mean * 0.48, 65, f"Val-tuned\nτ≈{tau_tuned_mean:.2f}", fontsize=7.2, color=RED, fontweight="bold", ha="right")
+
+    ax2.set_xscale("log")
+    ax2.set_xlim(0.0009, 0.55)
+    ax2.set_ylim(15, 95)
+    ax2_r.set_ylim(-0.08, 1.55)
+    ax2.set_xlabel("Decision Risk Threshold τ on Cumulative P(RUL ≤ 10) [Log Scale]")
+    ax2.set_ylabel("Average Wasted Life (Cycles)", color=TEAL)
+    ax2_r.set_ylabel("Unplanned Failures per 100 Engines", color=RED)
+    ax2.set_title("B. Calibrated σ Trade-Off: Early Waste vs. Late Failures")
+    lines = l1 + l2
+    ax2.legend(lines, [l.get_label() for l in lines], loc="center left", fontsize=7.5)
+
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "cost_vs_tau_diagnostic.png")
+    plt.savefig(out_path, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+    print(f"✓ Saved {out_path}")
+
+
+def _plot_single_engine_col(ax_top, ax_bot, ex: dict, panel_tag: str):
     cyc = np.array(ex["cycles"])
     y_cap = np.array(ex["true_rul_capped"])
     mu = np.array(ex["mu"])
@@ -228,40 +296,52 @@ def plot_example_timeline(pol_data: dict, out_dir: str):
     decs = ex["decisions"]
     fp = ex["fold_tuned_params"]
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10.5, 5.2), dpi=220, sharex=True, gridspec_kw={"height_ratios": [2.2, 1.1]})
-
-    # Panel A: RUL Trajectory + Uncalibrated vs Calibrated 90% Bands + Decisions
-    ax1.fill_between(cyc, cal_lo, cal_hi, color=GREEN, alpha=0.18, label="Calibrated 90% Conformal Band")
-    ax1.fill_between(cyc, raw_lo, raw_hi, color=RED, alpha=0.22, label="Raw Uncalibrated 90% Band")
-    ax1.plot(cyc, y_cap, "k-", lw=2.0, label="True Capped RUL")
-    ax1.plot(cyc, mu, color=NAVY, lw=1.7, label="LSTM Predicted Mean (μ)")
+    ax_top.fill_between(cyc, cal_lo, cal_hi, color=GREEN, alpha=0.18, label="Calibrated 90% Band")
+    ax_top.fill_between(cyc, raw_lo, raw_hi, color=RED, alpha=0.22, label="Raw 90% Band")
+    ax_top.plot(cyc, y_cap, "k-", lw=1.9, label="True Capped RUL")
+    ax_top.plot(cyc, mu, color=NAVY, lw=1.6, label="LSTM Mean (μ)")
 
     markers = [
         ("fixed_interval", "Fixed PM", AMBER, ":"),
-        ("rul_threshold", "RUL Threshold", TEAL, "--"),
-        ("uncertainty_calibrated", "Unc.-Aware (Cal σ)", GREEN, "-."),
+        ("rul_threshold", "RUL Thr.", TEAL, "--"),
+        ("uncertainty_calibrated", "Unc.-Aware (Cal)", GREEN, "-."),
     ]
     for pol, lbl, col, ls in markers:
         d = decs[pol]
         t_act = d["action_cycle"]
-        tag = f"{lbl}: {'FAILED' if d['failed'] else f'Replace @ t={t_act}'}"
-        ax1.axvline(t_act, color=col, linestyle=ls, lw=1.8, label=tag)
+        tag = f"{lbl}: {'FAILED' if d['failed'] else f't={t_act}'}"
+        ax_top.axvline(t_act, color=col, linestyle=ls, lw=1.7, label=tag)
 
-    ax1.axvline(L, color=RED, linestyle="-", lw=2.0, alpha=0.8, label=f"True Failure @ t={L}")
-    ax1.set_ylabel("Remaining Useful Life (Cycles)")
-    ax1.set_ylim(-3, 132)
-    ax1.set_title(f"Example Held-Out Engine Timeline: FD001 Unit {ex['unit_id']} (Fold {ex['fold']}, True Lifetime = {L} Cycles)")
-    ax1.legend(loc="lower left", fontsize=7.3, ncol=2)
+    ax_top.axvline(L, color=RED, linestyle="-", lw=1.9, alpha=0.85, label=f"Failure @ t={L}")
+    ax_top.set_ylabel("Remaining Useful Life (Cycles)")
+    ax_top.set_ylim(-3, 132)
+    ax_top.set_title(panel_tag, fontsize=9.0, fontweight="bold")
+    ax_top.legend(loc="lower left", fontsize=6.6, ncol=2)
 
-    # Panel B: Calibrated Failure Probability P(RUL <= h)
-    ax2.plot(cyc, p_fail, color=GREEN, lw=2.0, label=f"Calibrated Risk P(RUL ≤ {fp['h_unc_cal']:.0f})")
-    ax2.axhline(fp["tau_unc_cal"], color=RED, linestyle="--", lw=1.4, label=f"Tuned Risk Threshold τ = {fp['tau_unc_cal']:.2f}")
+    ax_bot.plot(cyc, p_fail, color=GREEN, lw=1.9, label=f"Calibrated P(RUL ≤ {fp['h_unc_cal']:.0f})")
+    ax_bot.axhline(fp["tau_unc_cal"], color=RED, linestyle="--", lw=1.3, label=f"Tuned τ = {fp['tau_unc_cal']:.2f}")
+    ax_bot.axhline(0.0054, color="#2563EB", linestyle=":", lw=1.2, label="Renewal τ = 0.0054")
     d_cal = decs["uncertainty_calibrated"]
-    ax2.axvline(d_cal["action_cycle"], color=GREEN, linestyle="-.", lw=1.8)
-    ax2.set_xlabel("Operating Flight Cycle (t)")
-    ax2.set_ylabel("Failure Risk P(RUL ≤ h)")
-    ax2.set_ylim(-0.05, 1.08)
-    ax2.legend(loc="upper left", fontsize=8)
+    ax_bot.axvline(d_cal["action_cycle"], color=GREEN if not d_cal["failed"] else RED, linestyle="-.", lw=1.6)
+    ax_bot.set_xlabel("Operating Flight Cycle (t)")
+    ax_bot.set_ylabel("Failure Risk P(RUL ≤ h)")
+    ax_bot.set_ylim(-0.05, 1.08)
+    ax_bot.legend(loc="upper left", fontsize=6.8)
+
+
+def plot_example_timeline(pol_data: dict, out_dir: str):
+    ex_good = pol_data["example_engine"]
+    ex_hard = pol_data["hard_example_engine"]
+
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 5.2), dpi=220, sharex="col", gridspec_kw={"height_ratios": [2.2, 1.1]})
+    _plot_single_engine_col(
+        axes[0, 0], axes[1, 0], ex_good,
+        f"A. Success Case: FD001 Unit {ex_good['unit_id']} (Seed 42, Fold {ex_good['fold']}, L={ex_good['lifetime']})\nRUL Thr. Failed; Calibrated Unc.-Aware Replaced @ t={ex_good['decisions']['uncertainty_calibrated']['action_cycle']}"
+    )
+    _plot_single_engine_col(
+        axes[0, 1], axes[1, 1], ex_hard,
+        f"B. Hard Failure Case: FD001 Unit {ex_hard['unit_id']} (Seed {ex_hard['seed']}, Fold {ex_hard['fold']}, L={ex_hard['lifetime']})\nBoth RUL Thr. & Tuned Unc.-Aware Missed 10-Cycle Lead Time"
+    )
 
     plt.tight_layout()
     out_path = os.path.join(out_dir, "example_engine_timeline.png")
@@ -280,6 +360,7 @@ def main():
 
     plot_calibration_reliability(cal_data, out_dir)
     plot_policy_comparison(pol_data, out_dir)
+    plot_cost_vs_tau(pol_data, out_dir)
     plot_sensitivity(pol_data, out_dir)
     plot_example_timeline(pol_data, out_dir)
     print("✓ All Sprint 4 publication charts generated.")

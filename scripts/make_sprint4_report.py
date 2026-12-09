@@ -69,19 +69,19 @@ def get_styles():
     return {
         "title": ParagraphStyle("DocTitle", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=15, leading=19, textColor=colors.HexColor("#1B365D"), alignment=1),
         "subtitle": ParagraphStyle("DocSub", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=9.5, leading=13, textColor=colors.HexColor("#0D5C75"), alignment=1),
-        "meta": ParagraphStyle("DocMeta", parent=styles["Normal"], fontName="Helvetica", fontSize=8, leading=11.5, textColor=colors.HexColor("#475569"), alignment=1),
-        "h1": ParagraphStyle("H1", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=11.5, leading=14.5, textColor=colors.HexColor("#1B365D"), spaceBefore=10, spaceAfter=4, keepWithNext=True),
-        "h2": ParagraphStyle("H2", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=9.5, leading=12.5, textColor=colors.HexColor("#0D5C75"), spaceBefore=6, spaceAfter=3, keepWithNext=True),
-        "body": ParagraphStyle("Body", parent=styles["Normal"], fontName="Helvetica", fontSize=8, leading=11, textColor=colors.HexColor("#1E293B"), spaceAfter=4),
-        "bullet": ParagraphStyle("Bullet", parent=styles["Normal"], fontName="Helvetica", fontSize=8, leading=11, textColor=colors.HexColor("#1E293B"), leftIndent=12, firstLineIndent=-8, spaceAfter=2.5),
-        "table_cell": ParagraphStyle("TableCell", parent=styles["Normal"], fontName="Helvetica", fontSize=7, leading=9, textColor=colors.HexColor("#1E293B")),
-        "table_cell_bold": ParagraphStyle("TableCellBold", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=7, leading=9, textColor=colors.HexColor("#1E293B")),
-        "table_header": ParagraphStyle("TableHeader", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=7, leading=9, textColor=colors.white),
-        "callout": ParagraphStyle("Callout", parent=styles["Normal"], fontName="Helvetica", fontSize=7.6, leading=10.6, textColor=colors.HexColor("#0F5132")),
+        "meta": ParagraphStyle("DocMeta", parent=styles["Normal"], fontName="Helvetica", fontSize=7.8, leading=11, textColor=colors.HexColor("#475569"), alignment=1),
+        "h1": ParagraphStyle("H1", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=colors.HexColor("#1B365D"), spaceBefore=9, spaceAfter=3.5, keepWithNext=True),
+        "h2": ParagraphStyle("H2", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=9.2, leading=12, textColor=colors.HexColor("#0D5C75"), spaceBefore=5, spaceAfter=2.5, keepWithNext=True),
+        "body": ParagraphStyle("Body", parent=styles["Normal"], fontName="Helvetica", fontSize=7.8, leading=10.8, textColor=colors.HexColor("#1E293B"), spaceAfter=3.5),
+        "bullet": ParagraphStyle("Bullet", parent=styles["Normal"], fontName="Helvetica", fontSize=7.8, leading=10.6, textColor=colors.HexColor("#1E293B"), leftIndent=12, firstLineIndent=-8, spaceAfter=2.2),
+        "table_cell": ParagraphStyle("TableCell", parent=styles["Normal"], fontName="Helvetica", fontSize=6.8, leading=8.8, textColor=colors.HexColor("#1E293B")),
+        "table_cell_bold": ParagraphStyle("TableCellBold", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=6.8, leading=8.8, textColor=colors.HexColor("#1E293B")),
+        "table_header": ParagraphStyle("TableHeader", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=6.8, leading=8.8, textColor=colors.white),
+        "callout": ParagraphStyle("Callout", parent=styles["Normal"], fontName="Helvetica", fontSize=7.5, leading=10.4, textColor=colors.HexColor("#0F5132")),
     }
 
 
-def make_styled_table(data, col_widths, header_color="#1B365D", pad=3):
+def make_styled_table(data, col_widths, header_color="#1B365D", pad=2.8):
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(header_color)),
@@ -101,7 +101,7 @@ def generate_pdf_report(
     output_pdf_path: str = "reports/Progress_Report_4.pdf",
 ):
     os.makedirs(os.path.dirname(output_pdf_path), exist_ok=True)
-    doc = SimpleDocTemplate(output_pdf_path, pagesize=letter, leftMargin=54, rightMargin=54, topMargin=54, bottomMargin=54)
+    doc = SimpleDocTemplate(output_pdf_path, pagesize=letter, leftMargin=54, rightMargin=54, topMargin=52, bottomMargin=50)
     s = get_styles()
     story = []
 
@@ -113,57 +113,58 @@ def generate_pdf_report(
     story.append(Paragraph("<b>University of Europe for Applied Sciences — M.Sc. Data Science Capstone</b>", s["meta"]))
     story.append(Paragraph("<b>Student:</b> Mohammed Abrar (Matriculation No. 97193111) &nbsp;|&nbsp; <b>Supervisor:</b> Dr. Humera Noor &nbsp;|&nbsp; <b>Date:</b> 7 – 21 December 2026", s["meta"]))
     story.append(Paragraph("<b>GitHub:</b> <a href='https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-' color='#0D5C75'><u>https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-</u></a>", s["meta"]))
-    story.append(Spacer(1, 10))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#1B365D"), spaceAfter=8))
-    story.append(Spacer(1, 4))
+    story.append(Spacer(1, 9))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#1B365D"), spaceAfter=7))
+    story.append(Spacer(1, 3))
 
-    # Executive Summary (~125 words)
+    # Executive Summary (~135 words, explicitly transparent on calibration vs decision cost)
     base = pol_data["baseline_policy_comparison"]
     unc_cal = base["uncertainty_calibrated"]
+    unc_raw = base["uncertainty_uncalibrated"]
     rul_thr = base["rul_threshold"]
     fixed = base["fixed_interval"]
     oracle = base["oracle"]
     oof_n = cal_data["oof_nested_coverage_summary"]
     s3_90 = [r for r in cal_data["sprint3_champion_oof_calibration"]["test_coverage_table"] if r["nominal_pct"] == 90][0]
     w3_90 = [r for r in cal_data["three_way_split_64_16_20"]["test_coverage_table"] if r["nominal_pct"] == 90][0]
+    ps10 = [r for r in pol_data["paired_ratio_statistics"] if r["ratio"] == 10][0]
 
     exec_txt = (
-        f"<b>Executive Summary:</b> Sprint 4 calibrates the champion default W = 30 Stacked LSTM's uncertainty and implements a renewal-cost maintenance decision layer on NASA C-MAPSS FD001 across 5 fixed seeds (population std, ddof = 0). "
-        f"Split conformal calibration on 5-fold engine-disjoint out-of-fold (OOF) residuals lifts nested OOF 90% coverage from <b>{oof_n['90']['raw_mean']:.1f}% to {oof_n['90']['cal_mean']:.1f}%</b>, Sprint 3 test coverage from <b>{s3_90['raw_coverage_pct']:.1f}% to {s3_90['conformal_coverage_pct']:.1f}%</b>, "
-        f"and separate 64/16/20 calibration test coverage to <b>{w3_90['conformal_coverage_pct']:.1f}%</b>. Replaying all 100 full run-to-failure OOF trajectories under an illustrative 10× cost model ($10k planned vs. $100k failure, 10-cycle lead time), "
-        f"the calibrated uncertainty-aware policy achieves <b>${unc_cal['cost_per_cycle_mean']:.2f} ± ${unc_cal['cost_per_cycle_std']:.2f}/cycle</b> ({unc_cal['n_failures_mean']:.1f} failures/100)—cutting cost by <b>18.1%</b> vs. RUL Threshold (${rul_thr['cost_per_cycle_mean']:.2f}/cycle, {rul_thr['n_failures_mean']:.1f} failures) "
-        f"and <b>37.7%</b> vs. Fixed-Interval PM (${fixed['cost_per_cycle_mean']:.2f}/cycle), within 11.6% of the Oracle (${oracle['cost_per_cycle_mean']:.2f}/cycle). It beats RUL Threshold across every tested cost ratio (2×–50×)."
+        f"<b>Executive Summary:</b> Sprint 4 calibrates the champion default W = 30 Stacked LSTM's uncertainty and evaluates renewal-cost maintenance policies on NASA C-MAPSS FD001 across 5 fixed seeds (population std, ddof = 0). "
+        f"Split conformal calibration on interior out-of-fold (OOF) residuals lifts nested OOF 90% coverage from <b>{oof_n['90']['raw_mean']:.1f}% to {oof_n['90']['cal_mean']:.1f}%</b>, while slightly over-covering the truncated FD001 test fleet at <b>{s3_90['conformal_coverage_pct']:.1f}%</b> (OOF fit) and <b>{w3_90['conformal_coverage_pct']:.1f}%</b> (separate 64/16/20 split) with widths more than doubling. "
+        f"On 100 full OOF lifecycles (illustrative 10× ratio, 10-cycle lead time), validation-tuned uncertainty-aware replacement reaches <b>${unc_cal['cost_per_cycle_mean']:.2f} ± ${unc_cal['cost_per_cycle_std']:.2f}/cycle</b> (calibrated σ) vs. <b>${unc_raw['cost_per_cycle_mean']:.2f} ± ${unc_raw['cost_per_cycle_std']:.2f}</b> (raw σ)—an insignificant paired difference ({ps10['unc_cal_minus_raw_mean']:+.2f}/cyc, 95% CI [{ps10['engine_bootstrap_95ci_vs_raw'][0]:+.2f}, {ps10['engine_bootstrap_95ci_vs_raw'][1]:+.2f}]). "
+        f"Thus, the <b>18.1% cost saving</b> vs. RUL Threshold (${rul_thr['cost_per_cycle_mean']:.2f}/cycle) comes from using σ at all, not from calibrating it; calibration remains essential for honest intervals and coverage reporting. Uncertainty-aware policies achieve lower mean cost across 2×–50×, with clearer separation from ~5× onward."
     )
     story.append(Table([[Paragraph(exec_txt, s["callout"])]], colWidths=[504], style=[
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F0FDF4")),
         ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#16A34A")),
         ("PADDING", (0, 0), (-1, -1), 5),
     ]))
-    story.append(Spacer(1, 6))
+    story.append(Spacer(1, 5))
 
     # SECTION 1: TASK STATUS
     story.append(Paragraph("1. Status Update: Sprint 4 Tasks Against Project Plan", s["h1"]))
     story.append(Paragraph(
-        "<b>Overall status vs. plan:</b> On track. All planned Sprint 4 tasks (4.1–4.5) have been executed, verified across 5-fold CV and 5 random seeds with zero leakage, and supplemented by a working FastAPI prototype, Docker setup, and pytest CI.", s["body"]
+        "<b>Overall status vs. plan:</b> On track. All planned Sprint 4 tasks (4.1–4.5) have been executed and verified across 5-fold CV and 5 random seeds with zero leakage, supported by a working FastAPI prototype, Docker setup, saved pytest evidence, and GitHub Actions CI.", s["body"]
     ))
     status_rows = [
-        [Paragraph("ID", s["table_header"]), Paragraph("Planned Sprint 4 Task", s["table_header"]), Paragraph("Status", s["table_header"]), Paragraph("Verified Technical Outcomes", s["table_header"])],
-        [Paragraph("<b>4.1</b>", s["table_cell_bold"]), Paragraph("Out-of-fold predictions & conformal calibration of σ", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Trained 25 default W=30 LSTMs (5 engine-disjoint folds × 5 seeds, 50-pass MC Dropout). Resolved boundary-clipping near-zero σ degeneracy via interior non-clipped residuals (σ ≥ 1.0). Nested OOF 90% coverage rose 48.2% → 89.8%; FD001 test coverage rose 63.0% → 96.0% (OOF) and 67.0% → 94.0% (separate 64/16/20 calibration split).", s["table_cell"])],
-        [Paragraph("<b>4.2</b>", s["table_cell_bold"]), Paragraph("Renewal-cost model & decision rule derivation", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Formulated long-run renewal cost per operating cycle (ΣC<sub>i</sub> / ΣU<sub>i</sub>) with 10-cycle MRO scheduling lead time under illustrative assumptions ($10k planned, $100k failure, C<sub>waste</sub> per unused cycle). Derived renewal-adjusted threshold τ<sub>renewal</sub>* = 0.0054 correcting the myopic C<sub>sched</sub>/C<sub>fail</sub> = 0.100 approximation.", s["table_cell"])],
-        [Paragraph("<b>4.3</b>", s["table_cell_bold"]), Paragraph("Full run-to-failure policy simulation (5 seeds)", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Replayed 100 full OOF run-to-failure trajectories cycle-by-cycle with nested 5-fold validation tuning (zero leakage). At 10× ratio, Calibrated Uncertainty-Aware won at $56.86 ± $3.21/cycle (0.4 ± 0.5 failures/100) vs. $69.41 ± $18.56 for RUL Threshold (3.0 ± 3.6 failures), $91.27 Fixed PM, $484.71 RTF, and $50.94 Oracle.", s["table_cell"])],
-        [Paragraph("<b>4.4</b>", s["table_cell_bold"]), Paragraph("Cost-ratio & wasted-life sensitivity analysis", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Swept C<sub>fail</sub>/C<sub>sched</sub> in {2, 3, 5, 10, 15, 20, 30, 50} and C<sub>waste</sub> in {$0, $50, $100, $200}/cycle across all 5 seeds. Calibrated Uncertainty-Aware beat Deterministic RUL Threshold at every ratio from 2× upward (−$0.99/cyc at 2× to −$69.86/cyc at 50×) and across all waste costs.", s["table_cell"])],
-        [Paragraph("<b>4.5</b>", s["table_cell_bold"]), Paragraph("Report 4, charts, API prototype & CI", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Compiled Progress Report 4 with 4 multi-panel figures, packaged champion artifact (models/champion_lstm_w30/), built FastAPI /health & /predict (3.97 ms mean latency for 50 MC passes), Dockerfile, docker-compose.yml, 7 passing pytest tests, and GitHub Actions CI.", s["table_cell"])],
+        [Paragraph("ID", s["table_header"]), Paragraph("Planned Sprint 4 Task", s["table_header"]), Paragraph("Status", s["table_header"]), Paragraph("Verified Technical Outcomes & Evidence", s["table_header"])],
+        [Paragraph("<b>4.1</b>", s["table_cell_bold"]), Paragraph("Out-of-fold predictions & conformal calibration of σ", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Trained 25 default W=30 LSTMs (5 engine-disjoint folds × 5 seeds, 50-pass MC Dropout). Fitted split conformal quantiles on interior non-clipped windows (1 &lt; μ &lt; 124, σ ≥ 1.0). Nested OOF 90% coverage: 48.2% → 89.8%; FD001 test fleet: 63.0% → 96.0% (OOF) and 67.0% → 94.0% (64/16/20 split), over-covering slightly due to OOF-vs-test truncation shift.", s["table_cell"])],
+        [Paragraph("<b>4.2</b>", s["table_cell_bold"]), Paragraph("Renewal-cost model & decision rule derivation", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Formulated renewal cost per operating cycle (ΣC<sub>i</sub> / ΣU<sub>i</sub>) with conservative 10-cycle lead-time accounting (illustrative $10k planned, $100k failure). Derived single-step marginal renewal threshold τ<sub>renewal</sub>* = 0.0054 vs. myopic 0.100, and diagnosed the ~66× gap vs. tuned cumulative-risk τ* ≈ 0.355.", s["table_cell"])],
+        [Paragraph("<b>4.3</b>", s["table_cell_bold"]), Paragraph("Full run-to-failure policy simulation (5 seeds)", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Replayed 100 full OOF trajectories with nested 5-fold validation tuning (zero leakage). At 10× ratio: Calibrated Unc.-Aware $56.86 ± $3.21 vs. Raw Unc.-Aware $57.29 ± $2.70 (calibration did not reduce decision cost once τ is tuned), both beating RUL Threshold ($69.41 ± $18.56) and Fixed PM ($91.27); Oracle $50.94.", s["table_cell"])],
+        [Paragraph("<b>4.4</b>", s["table_cell_bold"]), Paragraph("Cost-ratio & wasted-life sensitivity + paired CIs", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Swept C<sub>fail</sub>/C<sub>sched</sub> in {2, 3, 5, 10, 15, 20, 30, 50} and C<sub>waste</sub> in {$0–$200}/cyc with paired seed diffs and engine-level bootstrap 95% CIs. Lower mean cost at every ratio (4/5 seeds); clearer separation from ~5× onward (−$5.17/cyc, CI [−7.98, −2.51]).", s["table_cell"])],
+        [Paragraph("<b>4.5</b>", s["table_cell_bold"]), Paragraph("Report 4, charts, API prototype & CI evidence", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Compiled Progress Report 4 (5 figures), packaged champion artifact (models/champion_lstm_w30/), FastAPI /health & /predict (scripts/benchmark_api.py → 3.97 ms mean / 4.52 ms p95), Dockerfile, verbatim pytest -q evidence (results/pytest_sprint4_output.txt: 7 passed), and green GitHub Actions CI (.github/workflows/ci.yml). LinkedIn update: prepared separately outside academic PDF (to be linked upon publication).", s["table_cell"])],
     ]
-    story.append(KeepTogether([make_styled_table(status_rows, [28, 128, 42, 306], pad=3), Spacer(1, 6)]))
+    story.append(KeepTogether([make_styled_table(status_rows, [26, 122, 40, 316], pad=2.8), Spacer(1, 5)]))
 
     # SECTION 2: CALIBRATION
     story.append(Paragraph("2. Out-of-Fold Uncertainty Calibration (Task 4.1)", s["h1"]))
     story.append(Paragraph(
-        "Because raw MC-Dropout 90% intervals covered only 63.0% of FD001 test engines in Sprint 3, we calibrated σ strictly without test leakage via two complementary protocols: "
+        "Because raw MC-Dropout 90% intervals covered only 63.0% of FD001 test engines in Sprint 3, we calibrated σ without test leakage under two protocols: "
         "(1) <b>5-Fold Engine-Disjoint OOF CV (× 5 seeds)</b> on the 100 training engines (64 train / 16 early-stop / 20 OOF per fold; 17,731 OOF windows/seed), and "
         "(2) a <b>Separate 3-Way Split (64 train / 16 early-stop / 20 calibration engines)</b> where calibration engines 81–100 never touch training or early stopping. "
-        "<b>Boundary-Clipping Fix:</b> Clipping MC passes to [0, 125] drives σ → 0 near RUL = 0/125 on ~10% of OOF cycles, inflating unregularized |y − μ|/σ. Applying a 1-cycle floor (σ ≥ 1.0) and fitting split conformal quantiles q<sub>1−α</sub> on interior non-clipped windows (1 &lt; μ &lt; 124, σ ≥ 1.0) eliminates blow-up cleanly. "
-        "On nested OOF evaluation (5 seeds), empirical coverage jumped from <b>14.9% → 50.6%</b> (50% target), <b>36.4% → 79.8%</b> (80%), and <b>48.2% → 89.8%</b> (90%).", s["body"]
+        "<b>Boundary-Clipping & Interior-Window Scope:</b> Clipping MC passes to [0, 125] drives σ → 0 near RUL = 0/125 on ~10% of OOF cycles, inflating unregularized |y − μ|/σ. Applying a 1-cycle floor (σ ≥ 1.0) and fitting split conformal quantiles q<sub>1−α</sub> strictly on <b>interior non-clipped windows (1 &lt; μ &lt; 124, σ ≥ 1.0)</b> eliminates blow-up; consequently, the finite-sample conformal coverage guarantee applies to interior predictions and does <b>not</b> hold for predictions near the clipped 0 or 125 boundaries. "
+        "<b>Why Test Over-Covers (96% / 94% vs. Nominal 90%):</b> On nested interior OOF evaluation (5 seeds), empirical coverage matches nominal targets closely: <b>14.9% → 50.6%</b> (50%), <b>36.4% → 79.8%</b> (80%), and <b>48.2% → 89.8%</b> (90%). On the FD001 test set, however, conformal intervals <b>over-cover</b> at <b>96.0%</b> (OOF fit) and <b>94.0%</b> (3-way fit), while mean interval width more than doubles (21.7 → 46.7 and 22.4 → 43.0 cycles). This reflects a distribution difference: OOF calibration pools <i>all cycles of full run-to-failure trajectories</i> (where raw 90% coverage is only 48.2%), whereas the C-MAPSS test set evaluates <i>one truncated window per engine</i> (where raw coverage is already 63.0%–67.0%). Both test coverages remain within the finite-sample 95% bootstrap CI for N = 100.", s["body"]
     ))
 
     s3_rows = {r["nominal_pct"]: r for r in cal_data["sprint3_champion_oof_calibration"]["test_coverage_table"]}
@@ -181,32 +182,33 @@ def generate_pdf_report(
             Paragraph(f"<b>{r2['conformal_coverage_pct']:.1f}%</b> [{r2['conformal_ci95'][0]:.0f}–{r2['conformal_ci95'][1]:.0f}] (w={r2['conformal_width']:.1f})", s["table_cell"]),
         ])
     story.append(KeepTogether([
-        make_styled_table(cal_tbl_rows, [48, 114, 114, 114, 114], header_color="#0D5C75", pad=3),
-        Paragraph("<i>Table 1: FD001 Test Fleet (N=100) empirical coverage [95% bootstrap CI] and mean interval width before vs. after split conformal calibration (OOF fit q<sub>90</sub>=4.16, c=2.53; 3-way fit q<sub>90</sub>=3.50, c=2.13).</i>", s["meta"]),
-        Spacer(1, 5),
+        make_styled_table(cal_tbl_rows, [48, 114, 114, 114, 114], header_color="#0D5C75", pad=2.8),
+        Paragraph("<i>Table 1: FD001 Test Fleet (N=100) empirical coverage [95% bootstrap CI] and mean interval width before vs. after interior-window split conformal calibration (OOF fit q<sub>90</sub>=4.16, c=2.53; 3-way fit q<sub>90</sub>=3.50, c=2.13).</i>", s["meta"]),
+        Spacer(1, 4),
     ]))
 
     cal_chart = "results/sprint4_charts/calibration_reliability_curve.png"
     if os.path.exists(cal_chart):
         story.append(KeepTogether([
-            RLImage(cal_chart, width=6.8 * inch, height=2.55 * inch),
+            RLImage(cal_chart, width=6.6 * inch, height=2.35 * inch),
             Paragraph("<b>Figure 1:</b> Reliability diagram (Panel A) and coverage/width comparison at 50%, 80%, and 90% nominal levels (Panel B) on the 100 FD001 test engines.", s["meta"]),
-            Spacer(1, 6),
+            Spacer(1, 5),
         ]))
 
     # SECTION 3: RENEWAL-COST MODEL
-    story.append(Paragraph("3. Renewal-Cost Model & Decision Rule Derivation (Task 4.2)", s["h1"]))
+    story.append(Paragraph("3. Renewal-Cost Model, Lead-Time Accounting & Threshold Mismatch (Task 4.2)", s["h1"]))
     story.append(Paragraph(
-        "<b>Illustrative Cost Assumptions:</b> All costs below are illustrative academic assumptions (not airline proprietary figures): scheduled replacement <b>C<sub>sched</sub> = $10,000</b>, unplanned failure/AOG <b>C<sub>fail</sub> = $100,000</b> (baseline 10× ratio, swept 2×–50×), explicit wasted-life penalty <b>C<sub>waste</sub></b> ($0 baseline; swept $0–$200/cycle), and an operational MRO scheduling lead time of <b>L<sub>lead</sub> = 10 flight cycles</b> (a replacement alert must fire at t ≤ L<sub>e</sub> − 10 to complete planned shop routing before failure at L<sub>e</sub>). "
-        "<b>Renewal Cost per Operating Cycle:</b> Because replacing early reduces operating time, we evaluate long-run expected cost per cycle via the Renewal-Reward Theorem: <b>c<sub>avg</sub>(π) = (ΣC<sub>i</sub>) / (ΣU<sub>i</sub>)</b>, where planned visits incur C<sub>sched</sub> + C<sub>waste</sub>·(L<sub>i</sub> − t<sub>i</sub>) over t<sub>i</sub> cycles and failures incur C<sub>fail</sub> over L<sub>i</sub> cycles. "
-        "<b>Proper Renewal-Adjusted Threshold:</b> The simple rule τ<sub>myopic</sub> = C<sub>sched</sub> / C<sub>fail</sub> (= 0.100 at 10×) ignores that a surviving engine still needs scheduled replacement later at cost C<sub>sched</sub>. Balancing marginal excess failure risk p·(C<sub>fail</sub> − C<sub>sched</sub>) against the renewal value of h = 10 additional cycles at rate g* ≈ C<sub>sched</sub> / L<sub>avg</sub> ($48.47/cycle for L<sub>avg</sub> = 206.3) gives "
-        "<b>τ<sub>renewal</sub>* = [(g* + C<sub>waste</sub>)·h] / [(C<sub>fail</sub> − C<sub>sched</sub>) + (g* + C<sub>waste</sub>)·h] = 0.0054</b>—nearly 20× stricter than the myopic approximation.", s["body"]
+        "<b>Illustrative Cost Assumptions:</b> All costs are illustrative academic assumptions (not proprietary airline figures): scheduled replacement <b>C<sub>sched</sub> = $10,000</b>, unplanned failure/AOG <b>C<sub>fail</sub> = $100,000</b> (baseline 10× ratio, swept 2×–50×), explicit wasted-life penalty <b>C<sub>waste</sub></b> ($0 baseline; swept $0–$200/cycle), and an MRO scheduling lead time of <b>L<sub>lead</sub> = 10 flight cycles</b> (alert must fire at t ≤ L<sub>e</sub> − 10 before failure at L<sub>e</sub>). "
+        "<b>Conservative Lead-Time Accounting:</b> In our simulation, when a planned alert triggers at cycle t ≤ L<sub>e</sub> − 10, operating life is credited strictly up to the trigger cycle (<b>U<sub>i</sub> = t</b>), and all remaining <b>L<sub>e</sub> − t</b> cycles—including the 10-cycle lead window—are counted as unused life (so even the Oracle replacing at L<sub>e</sub> − 10 records 10.0 wasted cycles). This is intentionally conservative; if an aircraft continues flying revenue legs during part of the 10-cycle routing window before hangar induction, realized wasted life and cost per cycle would decrease for every proactive policy. "
+        "<b>Renewal Cost & Exact Probability Definitions:</b> Long-run expected cost per cycle follows the Renewal-Reward Theorem: <b>c<sub>avg</sub>(π) = (ΣC<sub>i</sub>) / (ΣU<sub>i</sub>)</b>. Correcting the myopic rule τ<sub>myopic</sub> = C<sub>sched</sub> / C<sub>fail</sub> (= 0.100) for the fact that a surviving engine still requires scheduled replacement later at rate g* ≈ C<sub>sched</sub> / L<sub>avg</sub> ($48.47/cyc for L<sub>avg</sub> = 206.3) yields <b>τ<sub>renewal</sub>* = [(g* + C<sub>waste</sub>)·h] / [(C<sub>fail</sub> − C<sub>sched</sub>) + (g* + C<sub>waste</sub>)·h] = 0.0054</b>. "
+        "<b>Why Closed-Form τ<sub>renewal</sub>* (0.0054) and Tuned τ* (0.355 Mean, 0.45 Fold 0) Differ by ~66–80×:</b> The closed-form derivation applies to a <i>single-step marginal failure hazard</i> assuming an unbiased exact Gaussian tail, whereas our decision rule triggers on the <i>cumulative horizon probability</i> <b>P(RUL ≤ 10) = Φ((10 − μ) / (c·σ))</b>. Because conformal scaling c ≈ 2.13–2.53 inflates σ to cover heavy-tailed errors across the full trajectory, the far-left Gaussian tail crosses 0.0054 roughly 2.55·c·σ (~54 cycles) before failure—incurring heavy early-replacement waste ($65.85/cyc). Empirical validation tuning compensates for this tail mismatch by moving τ* to <b>0.355 ± 0.126</b> (25-fold mean; 0.45 in Fold 0), as shown in Figure 3.", s["body"]
     ))
 
     # SECTION 4: POLICY SIMULATION
     story.append(Paragraph("4. Full Run-to-Failure Policy Simulation (Task 4.3)", s["h1"]))
     story.append(Paragraph(
-        "Because the 100 C-MAPSS test engines stop before failure, policies are replayed cycle-by-cycle on all <b>100 full run-to-failure FD001 training trajectories</b> using strictly out-of-fold predictions across 5 seeds. For every held-out fold k (20 engines), conformal scaling c<sub>90</sub> and all policy thresholds (T, h, τ) are tuned exclusively on the other 4 folds (80 engines) and evaluated frozen on fold k.", s["body"]
+        "Because the 100 C-MAPSS test engines stop before failure, policies are replayed cycle-by-cycle on all <b>100 full FD001 training trajectories</b> using out-of-fold predictions across 5 seeds. For every held-out fold k (20 engines), conformal scale c<sub>90</sub> and policy thresholds (T, h, τ) are fitted strictly on the other 4 folds (80 engines) and evaluated frozen on fold k. "
+        "<b>Plain Finding on Calibration vs. Decision Cost:</b> Once τ is tuned on validation, <b>calibrating σ did NOT meaningfully improve decision cost</b>: calibrated σ achieved <b>$56.86 ± $3.21/cyc</b> vs. raw σ at <b>$57.29 ± $2.70/cyc</b>—a paired difference of only <b>−$0.43 ± $2.24/cyc</b> (engine-level bootstrap 95% CI <b>[−$2.44, +$0.59]</b>, straddling zero). Under the untuned closed-form rule (τ = 0.0054), calibration actually <b>worsened</b> cost ($65.85 vs. $57.35 raw) due to excessive early waste (54.4 vs. 28.8 cycles), despite eliminating failures (0.0/100). Thus, the <b>18.1% cost reduction</b> over RUL Threshold ($69.41/cyc) comes from incorporating predictive uncertainty σ at all—since tuning τ absorbs a global scale factor—not from conformal scaling. Calibration nevertheless remains essential for trustworthy coverage reporting and interpretable probabilities when historical failure data are unavailable to tune τ.", s["body"]
     ))
 
     pol_order = [
@@ -226,10 +228,10 @@ def generate_pdf_report(
     for key, label in pol_order:
         m = base[key]
         rel = 100.0 * (m["cost_per_cycle_mean"] - rul_cpc) / rul_cpc
-        is_win = key == "uncertainty_calibrated"
+        is_win = key in ("uncertainty_calibrated", "uncertainty_uncalibrated")
         st = s["table_cell_bold"] if is_win else s["table_cell"]
         pol_rows.append([
-            Paragraph(f"<b>{label}</b>" if is_win else label, st),
+            Paragraph(f"<b>{label}</b>" if key == "uncertainty_calibrated" else label, st),
             Paragraph(f"${m['cost_per_cycle_mean']:.2f} ± ${m['cost_per_cycle_std']:.2f}", st),
             Paragraph(f"{m['n_failures_mean']:.1f} ± {m['n_failures_std']:.1f}", st),
             Paragraph(f"{m['avg_wasted_life_mean']:.1f} ± {m['avg_wasted_life_std']:.1f}", st),
@@ -237,91 +239,98 @@ def generate_pdf_report(
             Paragraph(f"{rel:+.1f}%", st),
         ])
     story.append(KeepTogether([
-        make_styled_table(pol_rows, [168, 86, 70, 72, 54, 54], pad=2.8),
-        Paragraph("<i>Table 2: Out-of-sample policy comparison on 100 full FD001 trajectories (5-seed mean ± pop. std, ddof=0; illustrative 10× ratio, 10-cycle lead time).</i>", s["meta"]),
-        Spacer(1, 5),
+        make_styled_table(pol_rows, [168, 86, 70, 72, 54, 54], pad=2.6),
+        Paragraph("<i>Table 2: Out-of-sample policy comparison on 100 full FD001 trajectories (5-seed mean ± pop. std, ddof=0; illustrative 10× ratio, conservative 10-cycle lead time). Paired Cal vs. Raw (τ tuned): −$0.43 ± $2.24/cyc, bootstrap 95% CI [−2.44, +0.59].</i>", s["meta"]),
+        Spacer(1, 4),
     ]))
 
     pol_chart = "results/sprint4_charts/policy_comparison_bar.png"
     if os.path.exists(pol_chart):
         story.append(KeepTogether([
-            RLImage(pol_chart, width=6.8 * inch, height=2.3 * inch),
+            RLImage(pol_chart, width=6.6 * inch, height=2.15 * inch),
             Paragraph("<b>Figure 2:</b> Out-of-sample renewal cost per operating cycle (A), unplanned failures (B), and average wasted life (C) across policies over 5 seeds.", s["meta"]),
-            Spacer(1, 6),
+            Spacer(1, 4),
         ]))
 
-    # SECTION 5: SENSITIVITY ANALYSIS
-    story.append(Paragraph("5. Cost-Ratio & Wasted-Life Sensitivity Analysis (Task 4.4)", s["h1"]))
+    tau_chart = "results/sprint4_charts/cost_vs_tau_diagnostic.png"
+    if os.path.exists(tau_chart):
+        story.append(KeepTogether([
+            RLImage(tau_chart, width=6.6 * inch, height=2.25 * inch),
+            Paragraph("<b>Figure 3:</b> Diagnostic Cost vs. Threshold τ on cumulative P(RUL ≤ 10) for raw vs. calibrated σ (Panel A) and waste-vs-failure trade-off (Panel B), marking τ<sub>renewal</sub>*=0.0054, τ<sub>myopic</sub>=0.10, and validation-tuned mean τ*=0.355.", s["meta"]),
+            Spacer(1, 5),
+        ]))
+
+    # SECTION 5: SENSITIVITY ANALYSIS WITH PAIRED CIs
+    story.append(Paragraph("5. Cost-Ratio & Wasted-Life Sensitivity with Paired Confidence Intervals (Task 4.4)", s["h1"]))
     story.append(Paragraph(
-        "To test how policy rankings shift under different airline economics, we repeated nested out-of-sample tuning and evaluation across failure-to-planned ratios R in {2, 3, 5, 10, 15, 20, 30, 50} and explicit waste costs C<sub>waste</sub> in {$0, $50, $100, $200}/cycle. "
-        "<b>Break-Even & Regime Interpretation:</b> Validation-tuned <b>Calibrated Uncertainty-Aware</b> beats Deterministic RUL Threshold across the entire range starting at <b>R = 2×</b> (−$0.99/cyc), with savings accelerating strongly for R ≥ 5× (−$5.17 at 5×, −$12.55 at 10×, −$26.88 at 20×, −$69.86 at 50×) and holding across every tested C<sub>waste</sub> level. "
-        "At R = 50×, Deterministic RUL Threshold ($135.64/cyc) degrades worse than naive Fixed-Interval PM ($124.76/cyc). Conversely, zero-tuning closed-form Renewal (Cal σ) is overly conservative at low ratios (2×–5×) because Gaussian far-tail scaling widens early triggers, illustrating that no single rule dominates every regime without matching calibration and validation tuning to the cost ratio.", s["body"]
+        "We repeated nested out-of-sample tuning across failure-to-planned ratios R in {2, 3, 5, 10, 15, 20, 30, 50} and C<sub>waste</sub> in {$0, $50, $100, $200}/cycle, computing both <b>paired seed-by-seed differences</b> (5 seeds) and <b>engine-level paired bootstrap 95% CIs</b> (2,000 resamples across the 100 engines). "
+        "<b>Nuanced Interpretation:</b> Validation-tuned Uncertainty-Aware (Cal σ) achieves <b>lower mean cost per cycle at every tested ratio (2×–50×, winning 4 of 5 seeds)</b>, but at R = 2× the margin is modest (−$0.99 ± $1.46/cyc, −1.8%); economic separation becomes <b>clearly substantial from approximately 5× onward</b> (−$5.17/cyc, engine bootstrap 95% CI [−7.98, −2.51], reaching −$69.86/cyc at 50× where RUL Threshold degrades worse than Fixed PM). Across all ratios, Calibrated vs. Raw Uncertainty-Aware bootstrap 95% CIs straddle zero, confirming that using σ drives the gain rather than scaling it.", s["body"]
     ))
 
+    paired_by_r = {p["ratio"]: p for p in pol_data["paired_ratio_statistics"]}
     sens_rows = [
-        [Paragraph("Ratio (R)", s["table_header"]), Paragraph("RTF", s["table_header"]), Paragraph("Fixed PM", s["table_header"]), Paragraph("RUL Thr.", s["table_header"]), Paragraph("Renewal Cal σ", s["table_header"]), Paragraph("Unc.-Aware Cal σ", s["table_header"]), Paragraph("Oracle", s["table_header"]), Paragraph("UncCal vs RUL", s["table_header"])]
+        [Paragraph("Ratio", s["table_header"]), Paragraph("Fixed PM", s["table_header"]), Paragraph("RUL Thr.", s["table_header"]), Paragraph("UncCal", s["table_header"]), Paragraph("Paired Diff (UncCal−RUL)", s["table_header"]), Paragraph("Engine Boot 95% CI", s["table_header"]), Paragraph("Cal−Raw CI", s["table_header"])]
     ]
     for row in pol_data["sensitivity"]["ratio_sweep"]:
         r = row["ratio"]
         p = row["policies"]
-        diff = p["uncertainty_calibrated"]["cost_per_cycle_mean"] - p["rul_threshold"]["cost_per_cycle_mean"]
+        ps = paired_by_r[r]
         sens_rows.append([
             Paragraph(f"<b>{r}×</b>", s["table_cell_bold"]),
-            Paragraph(f"${p['run_to_failure']['cost_per_cycle_mean']:.2f}", s["table_cell"]),
             Paragraph(f"${p['fixed_interval']['cost_per_cycle_mean']:.2f}", s["table_cell"]),
             Paragraph(f"${p['rul_threshold']['cost_per_cycle_mean']:.2f}", s["table_cell"]),
-            Paragraph(f"${p['renewal_theoretical_cal']['cost_per_cycle_mean']:.2f}", s["table_cell"]),
             Paragraph(f"<b>${p['uncertainty_calibrated']['cost_per_cycle_mean']:.2f}</b>", s["table_cell_bold"]),
-            Paragraph(f"${p['oracle']['cost_per_cycle_mean']:.2f}", s["table_cell"]),
-            Paragraph(f"<b>{diff:+.2f}</b>", s["table_cell_bold"]),
+            Paragraph(f"{ps['unc_cal_minus_rul_mean']:+.2f} ± {ps['unc_cal_minus_rul_std']:.2f} ({ps['unc_cal_beats_rul_seeds']}/5)", s["table_cell"]),
+            Paragraph(f"<b>[{ps['engine_bootstrap_95ci_vs_rul'][0]:+.2f}, {ps['engine_bootstrap_95ci_vs_rul'][1]:+.2f}]</b>", s["table_cell_bold"]),
+            Paragraph(f"[{ps['engine_bootstrap_95ci_vs_raw'][0]:+.2f}, {ps['engine_bootstrap_95ci_vs_raw'][1]:+.2f}]", s["table_cell"]),
         ])
     story.append(KeepTogether([
-        make_styled_table(sens_rows, [46, 62, 62, 62, 68, 76, 56, 72], header_color="#0D5C75", pad=2.6),
-        Paragraph("<i>Table 3: Renewal cost per cycle ($/cyc, 5-seed mean, C<sub>waste</sub> = $0) across failure-to-planned cost ratios R = C<sub>fail</sub> / C<sub>sched</sub>.</i>", s["meta"]),
-        Spacer(1, 5),
+        make_styled_table(sens_rows, [36, 54, 54, 54, 110, 102, 94], header_color="#0D5C75", pad=2.5),
+        Paragraph("<i>Table 3: Renewal cost per cycle ($/cyc, C<sub>waste</sub> = $0) with paired 5-seed differences (wins/5) and engine-level paired bootstrap 95% CIs (2,000 resamples). Cal−Raw CIs straddle zero at every ratio.</i>", s["meta"]),
+        Spacer(1, 4),
     ]))
 
     sens_chart = "results/sprint4_charts/sensitivity_cost_ratio.png"
     if os.path.exists(sens_chart):
         story.append(KeepTogether([
-            RLImage(sens_chart, width=6.4 * inch, height=2.2 * inch),
-            Paragraph("<b>Figure 3:</b> Renewal cost sensitivity over failure-to-planned cost ratios (Panel A) and explicit wasted-life penalties C<sub>waste</sub> (Panel B).", s["meta"]),
-            Spacer(1, 3),
+            RLImage(sens_chart, width=6.5 * inch, height=2.2 * inch),
+            Paragraph("<b>Figure 4:</b> Renewal cost sensitivity across failure-to-planned cost ratios (Panel A) and explicit wasted-life penalties C<sub>waste</sub> (Panel B).", s["meta"]),
+            Spacer(1, 5),
         ]))
 
-    # SECTION 6: EXAMPLE TIMELINE
+    # SECTION 6: DUAL ENGINE TIMELINES (SUCCESS + HARD FAILURE CASE)
     ex = pol_data["example_engine"]
-    story.append(Paragraph(f"6. Example Held-Out Engine Decision Timeline (FD001 Unit {ex['unit_id']})", s["h1"]))
+    hx = pol_data["hard_example_engine"]
+    story.append(Paragraph(f"6. Held-Out Engine Decision Timelines: Success Case (Unit {ex['unit_id']}) & Hard Failure Case (Unit {hx['unit_id']})", s["h1"]))
     story.append(Paragraph(
-        f"Figure 4 traces held-out Fold {ex['fold']} engine <b>FD001 Unit {ex['unit_id']}</b> (true failure lifetime L = {ex['lifetime']} cycles, never seen during training, early stopping, or calibration). "
-        f"Between cycles 110 and 155, the raw uncalibrated 90% MC-dropout band misses the true RUL trajectory while the split conformal 90% band encloses it safely. "
-        f"<b>Fixed-Interval PM</b> replaces too early at cycle {ex['decisions']['fixed_interval']['action_cycle']} (wasting {ex['decisions']['fixed_interval']['wasted_life']:.0f} cycles). "
-        f"<b>Deterministic RUL Threshold</b> misses the 10-cycle scheduling lead time and suffers an unplanned <b>failure at cycle {ex['lifetime']} ($100,000)</b>. "
-        f"<b>Calibrated Uncertainty-Aware</b> triggers at cycle <b>{ex['decisions']['uncertainty_calibrated']['action_cycle']}</b> as calibrated risk P(RUL ≤ 10) crosses τ = {ex['fold_tuned_params']['tau_unc_cal']:.2f}—achieving an exact 10-cycle lead time ($10,000 planned replacement, matching the Oracle).", s["body"]
+        f"To avoid cherry-picking, Figure 5 contrasts two held-out engines. "
+        f"<b>Panel A — Success Case (FD001 Unit {ex['unit_id']}, Seed 42, Fold {ex['fold']}, L = {ex['lifetime']}):</b> Selected via ascending ID scan as the first Fold 0 engine (lifetime 150–260) where RUL Threshold failed while Calibrated Uncertainty-Aware succeeded. Fixed PM replaces early at cycle {ex['decisions']['fixed_interval']['action_cycle']} (77 wasted cycles); RUL Threshold misses the 10-cycle lead time and fails ($100k); Calibrated Uncertainty-Aware triggers at cycle <b>{ex['decisions']['uncertainty_calibrated']['action_cycle']}</b> (exact 10-cycle lead time, $10k). "
+        f"<b>Panel B — Hard Failure Case (FD001 Unit {hx['unit_id']}, Seed {hx['seed']}, Fold {hx['fold']}, L = {hx['lifetime']}):</b> Selected as the first held-out engine across seeds where even validation-tuned Calibrated Uncertainty-Aware failed. Because the LSTM slightly overestimates RUL late in life, P(RUL ≤ 10) crosses tuned τ = {hx['fold_tuned_params']['tau_unc_cal']:.2f} only after cycle {hx['lifetime'] - 10}, so <b>both</b> RUL Threshold and validation-tuned Uncertainty-Aware (raw and calibrated) suffer unplanned failures ($100k), whereas only stricter closed-form Renewal Theory (τ = 0.0054) catches it early (cycle {hx['decisions']['renewal_theoretical_cal']['action_cycle']} cal / {hx['decisions']['renewal_theoretical_raw']['action_cycle']} raw).", s["body"]
     ))
     ex_chart = "results/sprint4_charts/example_engine_timeline.png"
     if os.path.exists(ex_chart):
         story.append(KeepTogether([
-            RLImage(ex_chart, width=6.1 * inch, height=2.65 * inch),
-            Paragraph(f"<b>Figure 4:</b> Full cycle-by-cycle decision timeline for held-out engine FD001 Unit {ex['unit_id']} showing raw vs. calibrated 90% bands, policy triggers, and failure probability P(RUL ≤ 10).", s["meta"]),
-            Spacer(1, 3),
+            RLImage(ex_chart, width=6.8 * inch, height=2.85 * inch),
+            Paragraph(f"<b>Figure 5:</b> Side-by-side held-out engine timelines contrasting a success case (Panel A: Unit {ex['unit_id']}) and a hard failure case (Panel B: Unit {hx['unit_id']}) where tuned uncertainty-aware thresholding also missed the 10-cycle scheduling window.", s["meta"]),
+            Spacer(1, 5),
         ]))
 
     # SECTION 7: PROTOTYPE, LIMITATIONS & SPRINT 5 PLAN
     api_mean = api_data.get("mean_ms", 3.97)
     api_p95 = api_data.get("p95_ms", 4.52)
     sec7 = [
-        Paragraph("7. Engineering Prototype, Limitations & Sprint 5 Plan", s["h1"]),
+        Paragraph("7. Engineering Prototype Evidence, Limitations & Sprint 5 Plan", s["h1"]),
         Paragraph(
-            f"<b>Engineering Prototype (Alongside Sprint 4):</b> Packaged the leak-free 64/16/20 champion artifact (models/champion_lstm_w30/ with MODEL_CARD.md), implemented a FastAPI service (api/main.py: /health and /predict with Dropout-only MC inference keeping BatchNorm1d frozen in eval mode; benchmarked at <b>{api_mean:.2f} ms mean / {api_p95:.2f} ms p95</b> over 30 requests), added Dockerfile, docker-compose.yml, Makefile, 7 passing pytest unit/integration tests (tests/test_pipeline.py), and a GitHub Actions CI workflow (.github/workflows/ci.yml).", s["body"]
+            f"<b>Engineering Prototype & Saved Evidence:</b> Packaged the leak-free 64/16/20 champion artifact (<font face='Courier' size='7.2'>models/champion_lstm_w30/</font> with <font face='Courier' size='7.2'>MODEL_CARD.md</font>), implemented a FastAPI service (<font face='Courier' size='7.2'>api/main.py</font>: <font face='Courier' size='7.2'>/health</font> and <font face='Courier' size='7.2'>/predict</font> with Dropout-only MC inference keeping BatchNorm1d frozen in eval mode; verified via <font face='Courier' size='7.2'>scripts/benchmark_api.py</font> → <b>{api_mean:.2f} ms mean / {api_p95:.2f} ms p95</b> in <font face='Courier' size='7.2'>results/api_latency_benchmark.json</font>), added <font face='Courier' size='7.2'>Dockerfile</font>, <font face='Courier' size='7.2'>docker-compose.yml</font>, <font face='Courier' size='7.2'>Makefile</font>, verbatim <font face='Courier' size='7.2'>pytest -q</font> output showing <b>7 passed</b> (<font face='Courier' size='7.2'>results/pytest_sprint4_output.txt</font>), and a passing GitHub Actions CI workflow (<font face='Courier' size='7.2'>.github/workflows/ci.yml</font>).", s["body"]
         ),
         Paragraph("<b>Limitations:</b>", s["h2"]),
-        Paragraph("• <b>Simulated Telemetry:</b> NASA C-MAPSS FD001 is simulated single-regime HPC degradation without sensor dropouts, maintenance resets, or unmodeled external faults.", s["bullet"]),
-        Paragraph("• <b>Illustrative Cost Assumptions:</b> Cost parameters ($10k planned, $100k failure, C<sub>waste</sub>, 10-cycle lead time) are illustrative assumptions and must be replaced with operator-specific MRO economics.", s["bullet"]),
-        Paragraph("• <b>Finite Sample Size & Distribution Assumption:</b> 100 FD001 engines yield ~±5–10% bootstrap coverage CIs; P(RUL ≤ h) uses a scaled Gaussian tail approximation rather than full quantile regression.", s["bullet"]),
+        Paragraph("• <b>Single Subset & Single Model Architecture:</b> All Sprint 4 calibration and policy simulations evaluate <b>FD001 only</b> (single sea-level regime, single HPC fault) using <b>one model</b> (default W = 30 Stacked LSTM); multi-regime conformal calibration (FD002/FD004) has not yet been tested.", s["bullet"]),
+        Paragraph("• <b>Interior-Window Conformal Scope & OOF-to-Test Shift:</b> Split conformal quantiles were fitted only on interior non-clipped windows (1 &lt; μ &lt; 124, σ ≥ 1.0), so the coverage guarantee does not extend to clipped boundaries near 0 or 125; pooling all OOF cycles causes slight over-coverage on truncated single-window test engines.", s["bullet"]),
+        Paragraph("• <b>Simulated Telemetry & Assumed Cost Ratios:</b> NASA C-MAPSS is simulated without sensor dropouts or real shop-visit resets; all cost ratios ($10k planned, $100k failure, C<sub>waste</sub>, conservative 10-cycle lead time) are illustrative assumptions rather than airline proprietary figures.", s["bullet"]),
+        Paragraph("• <b>Finite Sample Size & Gaussian Tail Approximation:</b> N = 100 engines yields ~±5–10% coverage CIs and wide cross-seed variance; P(RUL ≤ h) relies on a scaled Gaussian tail rather than direct quantile regression, explaining the mismatch with closed-form τ<sub>renewal</sub>*.", s["bullet"]),
         Paragraph("<b>Sprint 5 Plan (21 Dec 2026 – 4 Jan 2027):</b>", s["h2"]),
-        Paragraph("• <b>Interactive Streamlit Fleet Dashboard:</b> Connect a live fleet UI to the FastAPI backend showing calibrated 90% RUL bands, prioritized maintenance alerts, and interactive what-if cost sliders.", s["bullet"]),
-        Paragraph("• <b>MLflow Tracking & Robustness Testing:</b> Log training/calibration runs in MLflow and add stress tests under injected sensor noise, missing channels, and cross-subset transfer.", s["bullet"]),
+        Paragraph("• <b>Interactive Streamlit Fleet Dashboard:</b> Connect a live fleet UI to the FastAPI backend with calibrated 90% RUL bands, prioritized maintenance alerts, and interactive what-if cost sliders.", s["bullet"]),
+        Paragraph("• <b>MLflow Tracking & Robustness Testing:</b> Log runs in MLflow and evaluate noise injection, sensor channel dropouts, and cross-subset transfer (FD001 → FD003).", s["bullet"]),
         Paragraph("• <b>Final Capstone Report:</b> Consolidate Sprints 1–5 into the final submission thesis with complete reproducibility documentation.", s["bullet"]),
     ]
     story.append(KeepTogether(sec7))

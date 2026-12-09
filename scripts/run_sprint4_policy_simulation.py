@@ -30,6 +30,7 @@ from src.decision.cost_policy import (
     analytical_renewal_threshold,
     run_nested_cv_policies,
     run_sensitivity_sweep,
+    simulate_policy,
 )
 from src.uncertainty.conformal import fit_split_conformal, calibrated_failure_prob
 
@@ -107,19 +108,176 @@ def aggregate_baseline_across_seeds(oof_by_seed, cost_cfg: CostConfig):
     return summary, seed_outputs
 
 
+def compute_cost_vs_tau_curve(oof_by_seed, cost_cfg: CostConfig, lead_time: int = 10):
+    """
+    Sweeps tau across [0.001 .. 0.48] on the 100 held-out OOF trajectories x 5 seeds
+    for both Raw sigma and Conformal-Calibrated sigma (fold-wise out-of-sample scale)
+    so we can directly visualize why closed-form tau=0.0054 and validation-tuned tau
+    differ by ~80x.
+    """
+    tau_grid = [0.001, 0.002, 0.0054, 0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.48]
+    # Precompute out-of-sample sigma_scale per (seed, fold)
+    fold_scales = {}
+    for seed in SEEDS:
+        fold_scales[seed] = {}
+        for k in range(5):
+            val_trajs = [t for fk in range(5) if fk != k for t in oof_by_seed[seed][fk]]
+            y_v = np.concatenate([t["y_capped"] for t in val_trajs])
+            mu_v = np.concatenate([t["mu"] for t in val_trajs])
+            sig_v = np.concatenate([t["sigma"] for t in val_trajs])
+            int_v = (sig_v >= 1.0) & (mu_v > 1.0) & (mu_v < 124.0)
+            c_fit = fit_split_conformal(y_v[int_v], mu_v[int_v], sig_v[int_v], levels=(0.90,))
+            fold_scales[seed][k] = float(c_fit["sigma_scale_90"])
+
+    rows = []
+    for tau in tau_grid:
+        raw_cpcs, cal_cpcs = [], []
+        raw_fails, cal_fails = [], []
+        raw_wastes, cal_wastes = [], []
+        for seed in SEEDS:
+            r_cost = r_cyc = r_fail = r_waste = 0.0
+            c_cost = c_cyc = c_fail = c_waste = 0.0
+            for k in range(5):
+                test_trajs = oof_by_seed[seed][k]
+                res_r = simulate_policy(test_trajs, "uncertainty_uncalibrated", cost_cfg, lead_time=lead_time, h=float(lead_time), tau=tau, sigma_scale=1.0)
+                res_c = simulate_policy(test_trajs, "uncertainty_calibrated", cost_cfg, lead_time=lead_time, h=float(lead_time), tau=tau, sigma_scale=fold_scales[seed][k])
+                r_cost += res_r["total_cost"]; r_cyc += res_r["total_operating_cycles"]; r_fail += res_r["n_failures"]; r_waste += sum(d["wasted_life"] for d in res_r["decisions"])
+                c_cost += res_c["total_cost"]; c_cyc += res_c["total_operating_cycles"]; c_fail += res_c["n_failures"]; c_waste += sum(d["wasted_life"] for d in res_c["decisions"])
+            raw_cpcs.append(r_cost / max(r_cyc, 1.0))
+            cal_cpcs.append(c_cost / max(c_cyc, 1.0))
+            raw_fails.append(r_fail)
+            cal_fails.append(c_fail)
+            raw_wastes.append(r_waste / 100.0)
+            cal_wastes.append(c_waste / 100.0)
+
+        rows.append({
+            "tau": tau,
+            "raw_cpc_mean": round(float(np.mean(raw_cpcs)), 2),
+            "raw_cpc_std": round(float(np.std(raw_cpcs, ddof=0)), 2),
+            "raw_failures_mean": round(float(np.mean(raw_fails)), 1),
+            "raw_waste_mean": round(float(np.mean(raw_wastes)), 1),
+            "cal_cpc_mean": round(float(np.mean(cal_cpcs)), 2),
+            "cal_cpc_std": round(float(np.std(cal_cpcs, ddof=0)), 2),
+            "cal_failures_mean": round(float(np.mean(cal_fails)), 1),
+            "cal_waste_mean": round(float(np.mean(cal_wastes)), 1),
+        })
+    return rows
+
+
+def compute_paired_ratio_statistics(oof_by_seed, ratios, c_sched: float = 10_000.0, lead_time: int = 10, n_boot: int = 2000):
+    """
+    Computes paired seed-by-seed differences AND engine-level paired bootstrap 95% CIs
+    for (Calibrated Uncertainty-Aware - RUL Threshold) and (Calibrated - Raw Uncertainty-Aware)
+    across every cost ratio.
+    """
+    rng = np.random.default_rng(42)
+    out = []
+    for r in ratios:
+        cfg = CostConfig(c_sched=c_sched, c_fail=c_sched * r, c_waste=0.0)
+        diffs_vs_rul = []
+        diffs_cal_vs_raw = []
+        per_seed_cal_costs, per_seed_cal_cycs = [], []
+        per_seed_rul_costs, per_seed_rul_cycs = [], []
+        per_seed_raw_costs, per_seed_raw_cycs = [], []
+
+        for seed in SEEDS:
+            res = run_nested_cv_policies(oof_by_seed[seed], cfg, lead_time=lead_time)
+            c_cal = res["policies"]["uncertainty_calibrated"]["cost_per_cycle"]
+            c_rul = res["policies"]["rul_threshold"]["cost_per_cycle"]
+            c_raw = res["policies"]["uncertainty_uncalibrated"]["cost_per_cycle"]
+            diffs_vs_rul.append(round(c_cal - c_rul, 2))
+            diffs_cal_vs_raw.append(round(c_cal - c_raw, 2))
+
+            # Align engine decisions by unit_id for paired engine-level renewal bootstrap
+            d_cal = {d["unit_id"]: d for d in res["decisions"]["uncertainty_calibrated"]}
+            d_rul = {d["unit_id"]: d for d in res["decisions"]["rul_threshold"]}
+            d_raw = {d["unit_id"]: d for d in res["decisions"]["uncertainty_uncalibrated"]}
+            uids = sorted(d_cal.keys())
+            per_seed_cal_costs.append([d_cal[u]["cost"] for u in uids])
+            per_seed_cal_cycs.append([d_cal[u]["action_cycle"] for u in uids])
+            per_seed_rul_costs.append([d_rul[u]["cost"] for u in uids])
+            per_seed_rul_cycs.append([d_rul[u]["action_cycle"] for u in uids])
+            per_seed_raw_costs.append([d_raw[u]["cost"] for u in uids])
+            per_seed_raw_cycs.append([d_raw[u]["action_cycle"] for u in uids])
+
+        # Engine-level paired bootstrap (averaging engine costs/cycles across 5 seeds per engine, then resampling 100 engines)
+        cal_c = np.mean(per_seed_cal_costs, axis=0)
+        cal_u = np.mean(per_seed_cal_cycs, axis=0)
+        rul_c = np.mean(per_seed_rul_costs, axis=0)
+        rul_u = np.mean(per_seed_rul_cycs, axis=0)
+        raw_c = np.mean(per_seed_raw_costs, axis=0)
+        raw_u = np.mean(per_seed_raw_cycs, axis=0)
+
+        idx = rng.integers(0, len(cal_c), size=(n_boot, len(cal_c)))
+        boot_vs_rul = (cal_c[idx].sum(axis=1) / cal_u[idx].sum(axis=1)) - (rul_c[idx].sum(axis=1) / rul_u[idx].sum(axis=1))
+        boot_vs_raw = (cal_c[idx].sum(axis=1) / cal_u[idx].sum(axis=1)) - (raw_c[idx].sum(axis=1) / raw_u[idx].sum(axis=1))
+        ci_rul_lo, ci_rul_hi = np.percentile(boot_vs_rul, [2.5, 97.5])
+        ci_raw_lo, ci_raw_hi = np.percentile(boot_vs_raw, [2.5, 97.5])
+
+        out.append({
+            "ratio": r,
+            "unc_cal_minus_rul_seed_diffs": diffs_vs_rul,
+            "unc_cal_minus_rul_mean": round(float(np.mean(diffs_vs_rul)), 2),
+            "unc_cal_minus_rul_std": round(float(np.std(diffs_vs_rul, ddof=0)), 2),
+            "unc_cal_beats_rul_seeds": int(sum(1 for d in diffs_vs_rul if d < 0)),
+            "engine_bootstrap_95ci_vs_rul": [round(float(ci_rul_lo), 2), round(float(ci_rul_hi), 2)],
+            "unc_cal_minus_raw_seed_diffs": diffs_cal_vs_raw,
+            "unc_cal_minus_raw_mean": round(float(np.mean(diffs_cal_vs_raw)), 2),
+            "unc_cal_minus_raw_std": round(float(np.std(diffs_cal_vs_raw, ddof=0)), 2),
+            "engine_bootstrap_95ci_vs_raw": [round(float(ci_raw_lo), 2), round(float(ci_raw_hi), 2)],
+        })
+    return out
+
+
+def _package_engine_timeline(traj, oof_by_seed, seed_nested, seed: int, reason: str):
+    """Packs a single engine's complete OOF trajectory and policy triggers."""
+    dec_by_pol = {
+        pol: {d["unit_id"]: d for d in seed_nested["decisions"][pol]}
+        for pol in ["fixed_interval", "rul_threshold", "renewal_theoretical_raw", "renewal_theoretical_cal", "uncertainty_uncalibrated", "uncertainty_calibrated"]
+    }
+    fold_params = {fp["fold"]: fp for fp in seed_nested["tuned_params_by_fold"]}
+    u = traj["unit_id"]
+    fk = traj["fold"]
+    fp = fold_params[fk]
+    val_trajs = [t for k in range(5) if k != fk for t in oof_by_seed[seed][k]]
+    y_v = np.concatenate([t["y_capped"] for t in val_trajs])
+    mu_v = np.concatenate([t["mu"] for t in val_trajs])
+    sig_v = np.concatenate([t["sigma"] for t in val_trajs])
+    int_v = (sig_v >= 1.0) & (mu_v > 1.0) & (mu_v < 124.0)
+    c_fit = fit_split_conformal(y_v[int_v], mu_v[int_v], sig_v[int_v], levels=(0.90,))
+    q90 = float(c_fit["quantiles"]["90"])
+    scale = float(c_fit["sigma_scale_90"])
+    p_fail_cal = calibrated_failure_prob(traj["mu"], traj["sigma"], horizon=fp["h_unc_cal"], sigma_scale=scale)
+
+    return {
+        "unit_id": int(u),
+        "seed": int(seed),
+        "fold": int(fk),
+        "lifetime": int(traj["lifetime"]),
+        "selection_reason": reason,
+        "q90_conformal": round(q90, 4),
+        "sigma_scale_90": round(scale, 4),
+        "fold_tuned_params": fp,
+        "cycles": traj["cycles"].tolist(),
+        "true_rul_raw": traj["y_raw"].tolist(),
+        "true_rul_capped": traj["y_capped"].tolist(),
+        "mu": np.round(traj["mu"], 2).tolist(),
+        "sigma_raw": np.round(traj["sigma"], 2).tolist(),
+        "ci90_raw_lo": np.round(np.maximum(0.0, traj["mu"] - 1.6449 * traj["sigma"]), 2).tolist(),
+        "ci90_raw_hi": np.round(np.minimum(125.0, traj["mu"] + 1.6449 * traj["sigma"]), 2).tolist(),
+        "ci90_cal_lo": np.round(np.maximum(0.0, traj["mu"] - q90 * traj["sigma"]), 2).tolist(),
+        "ci90_cal_hi": np.round(np.minimum(125.0, traj["mu"] + q90 * traj["sigma"]), 2).tolist(),
+        "p_fail_cal": np.round(p_fail_cal, 4).tolist(),
+        "decisions": {pol: dec_by_pol[pol][u] for pol in dec_by_pol},
+    }
+
+
 def pick_example_engine_timeline(oof_by_seed, seed42_nested):
-    """
-    Selects a clear illustrative held-out engine from Seed 42 where the
-    Calibrated Uncertainty-Aware policy prevents a failure or triggers cleanly
-    before failure while showing the difference vs Fixed Interval and RUL Threshold.
-    """
+    """Selects Unit 34 (first Fold 0 engine where RUL Threshold failed while Calibrated succeeded)."""
     dec_by_pol = {
         pol: {d["unit_id"]: d for d in seed42_nested["decisions"][pol]}
         for pol in ["fixed_interval", "rul_threshold", "renewal_theoretical_raw", "renewal_theoretical_cal", "uncertainty_calibrated"]
     }
-    fold_params = {fp["fold"]: fp for fp in seed42_nested["tuned_params_by_fold"]}
-
-    # Prefer an engine where RUL threshold or uncalibrated failed, while calibrated succeeded!
     all_trajs = [t for k in range(5) for t in oof_by_seed[42][k]]
     chosen = None
     for traj in all_trajs:
@@ -132,52 +290,37 @@ def pick_example_engine_timeline(oof_by_seed, seed42_nested):
             if 150 <= traj["lifetime"] <= 260:
                 chosen = traj
                 break
-
-    # Fallback: any engine where calibrated triggers safely near end-of-life (5-25 cycles before failure)
-    if chosen is None:
-        for traj in all_trajs:
-            u = traj["unit_id"]
-            d_cal = dec_by_pol["uncertainty_calibrated"][u]
-            if (not d_cal["failed"]) and 5 <= d_cal["wasted_life"] <= 25:
-                chosen = traj
-                break
     if chosen is None:
         chosen = all_trajs[0]
+    reason = (
+        f"First held-out Fold {chosen['fold']} engine (ascending ID scan, 150–260 cycle lifetime) "
+        f"where Deterministic RUL Threshold failed while Calibrated Uncertainty-Aware succeeded."
+    )
+    return _package_engine_timeline(chosen, oof_by_seed, seed42_nested, seed=42, reason=reason)
 
-    u = chosen["unit_id"]
-    fk = chosen["fold"]
-    fp = fold_params[fk]
-    # Fit conformal q_90 strictly on the other 4 folds for this engine's band
-    val_trajs = [t for k in range(5) if k != fk for t in oof_by_seed[42][k]]
-    y_v = np.concatenate([t["y_capped"] for t in val_trajs])
-    mu_v = np.concatenate([t["mu"] for t in val_trajs])
-    sig_v = np.concatenate([t["sigma"] for t in val_trajs])
-    int_v = (sig_v >= 1.0) & (mu_v > 1.0) & (mu_v < 124.0)
-    c_fit = fit_split_conformal(y_v[int_v], mu_v[int_v], sig_v[int_v], levels=(0.90,))
-    q90 = float(c_fit["quantiles"]["90"])
-    scale = float(c_fit["sigma_scale_90"])
 
-    p_fail_cal = calibrated_failure_prob(chosen["mu"], chosen["sigma"], horizon=fp["h_unc_cal"], sigma_scale=scale)
-
-    return {
-        "unit_id": int(u),
-        "fold": int(fk),
-        "lifetime": int(chosen["lifetime"]),
-        "q90_conformal": round(q90, 4),
-        "sigma_scale_90": round(scale, 4),
-        "fold_tuned_params": fp,
-        "cycles": chosen["cycles"].tolist(),
-        "true_rul_raw": chosen["y_raw"].tolist(),
-        "true_rul_capped": chosen["y_capped"].tolist(),
-        "mu": np.round(chosen["mu"], 2).tolist(),
-        "sigma_raw": np.round(chosen["sigma"], 2).tolist(),
-        "ci90_raw_lo": np.round(np.maximum(0.0, chosen["mu"] - 1.6449 * chosen["sigma"]), 2).tolist(),
-        "ci90_raw_hi": np.round(np.minimum(125.0, chosen["mu"] + 1.6449 * chosen["sigma"]), 2).tolist(),
-        "ci90_cal_lo": np.round(np.maximum(0.0, chosen["mu"] - q90 * chosen["sigma"]), 2).tolist(),
-        "ci90_cal_hi": np.round(np.minimum(125.0, chosen["mu"] + q90 * chosen["sigma"]), 2).tolist(),
-        "p_fail_cal": np.round(p_fail_cal, 4).tolist(),
-        "decisions": {pol: dec_by_pol[pol][u] for pol in dec_by_pol},
-    }
+def pick_hard_engine_timeline(oof_by_seed, seed_outputs):
+    """
+    Selects a genuine hard / failure case where even the Calibrated Uncertainty-Aware
+    policy failed (or incurred the worst outcome) so the report avoids cherry-picking.
+    """
+    for seed in SEEDS:
+        d_cal = {d["unit_id"]: d for d in seed_outputs[seed]["decisions"]["uncertainty_calibrated"]}
+        all_trajs = [t for k in range(5) for t in oof_by_seed[seed][k]]
+        for traj in all_trajs:
+            u = traj["unit_id"]
+            if d_cal[u]["failed"]:
+                reason = (
+                    f"Hard/failure case: first held-out engine (Seed {seed}, Fold {traj['fold']}) where "
+                    f"Calibrated Uncertainty-Aware missed the 10-cycle lead time and suffered an unplanned failure."
+                )
+                return _package_engine_timeline(traj, oof_by_seed, seed_outputs[seed], seed=seed, reason=reason)
+    # Fallback: engine with largest wasted life under Calibrated Uncertainty-Aware in Seed 42
+    d_cal = {d["unit_id"]: d for d in seed_outputs[42]["decisions"]["uncertainty_calibrated"]}
+    all_trajs = [t for k in range(5) for t in oof_by_seed[42][k]]
+    worst = max(all_trajs, key=lambda t: d_cal[t["unit_id"]]["wasted_life"])
+    reason = f"Hard/high-waste case (Seed 42, Fold {worst['fold']}): largest wasted life under Calibrated Uncertainty-Aware."
+    return _package_engine_timeline(worst, oof_by_seed, seed_outputs[42], seed=42, reason=reason)
 
 
 def main():
@@ -240,12 +383,27 @@ def main():
             f"{diff:+.2f} $/cyc"
         )
 
-    # 3. Extract example engine timeline
+    # 3. Cost-vs-tau diagnostic curve + Paired ratio statistics + Success & Hard engine cases
+    cost_vs_tau = compute_cost_vs_tau_curve(oof_by_seed, base_cfg, lead_time=10)
+    tuned_taus_cal = [fp["tau_unc_cal"] for s in SEEDS for fp in seed_outputs[s]["tuned_params_by_fold"]]
+    tuned_taus_raw = [fp["tau_unc_raw"] for s in SEEDS for fp in seed_outputs[s]["tuned_params_by_fold"]]
+    paired_stats = compute_paired_ratio_statistics(oof_by_seed, ratios=[2, 3, 5, 10, 15, 20, 30, 50], c_sched=C_SCHED, lead_time=10)
+
+    print("\n[Paired Seed-by-Seed Differences & Engine-Level Bootstrap 95% CIs (UncCal - RUL)]")
+    for ps in paired_stats:
+        print(
+            f"  R={ps['ratio']:>2}x: mean={ps['unc_cal_minus_rul_mean']:+6.2f} ± {ps['unc_cal_minus_rul_std']:<5.2f} "
+            f"(wins {ps['unc_cal_beats_rul_seeds']}/5 seeds, eng-boot 95% CI [{ps['engine_bootstrap_95ci_vs_rul'][0]:+.2f}, {ps['engine_bootstrap_95ci_vs_rul'][1]:+.2f}]) | "
+            f"Cal-Raw={ps['unc_cal_minus_raw_mean']:+5.2f} ± {ps['unc_cal_minus_raw_std']:<4.2f} CI [{ps['engine_bootstrap_95ci_vs_raw'][0]:+.2f}, {ps['engine_bootstrap_95ci_vs_raw'][1]:+.2f}]"
+        )
+
     example_engine = pick_example_engine_timeline(oof_by_seed, seed_outputs[42])
-    print(f"\nSelected example engine for timeline chart: Unit {example_engine['unit_id']} (Fold {example_engine['fold']}, True Lifetime = {example_engine['lifetime']} cycles)")
-    for pol, d in example_engine["decisions"].items():
+    hard_engine = pick_hard_engine_timeline(oof_by_seed, seed_outputs)
+    print(f"\nSelected success example engine: Unit {example_engine['unit_id']} (Fold {example_engine['fold']}, L={example_engine['lifetime']})")
+    print(f"Selected hard/failure engine:    Unit {hard_engine['unit_id']} (Seed {hard_engine['seed']}, Fold {hard_engine['fold']}, L={hard_engine['lifetime']})")
+    for pol, d in hard_engine["decisions"].items():
         status = "FAILED" if d["failed"] else f"REPLACED at cycle {d['action_cycle']} (wasted {d['wasted_life']} cyc)"
-        print(f"  - {pol:<25}: {status} | Cost=${d['cost']:,.0f}")
+        print(f"  [Hard Unit {hard_engine['unit_id']}] {pol:<25}: {status} | Cost=${d['cost']:,.0f}")
 
     output = {
         "subset": "FD001",
@@ -259,13 +417,24 @@ def main():
             "c_fail": C_SCHED * BASELINE_RATIO,
             "c_waste": 0.0,
             "ratio": BASELINE_RATIO,
+            "lead_time_cycles": 10,
+            "lead_time_accounting": "Conservative: operating life is credited only up to trigger cycle t <= L - 10; remaining L - t cycles (including the 10-cycle scheduling lead time) count as unused life.",
             "analytical_thresholds": theory_ref,
         },
         "baseline_policy_comparison": base_summary,
         "seed_42_fold_tuned_params": seed_outputs[42]["tuned_params_by_fold"],
+        "tuned_tau_summary": {
+            "cal_mean": round(float(np.mean(tuned_taus_cal)), 3),
+            "cal_std": round(float(np.std(tuned_taus_cal, ddof=0)), 3),
+            "raw_mean": round(float(np.mean(tuned_taus_raw)), 3),
+            "raw_std": round(float(np.std(tuned_taus_raw, ddof=0)), 3),
+        },
+        "cost_vs_tau_curve": cost_vs_tau,
+        "paired_ratio_statistics": paired_stats,
         "sensitivity": sens,
         "breakeven_ratio_unc_cal_vs_rul": breakeven_ratio,
         "example_engine": example_engine,
+        "hard_example_engine": hard_engine,
         "elapsed_seconds": round(time.time() - t0, 1),
     }
 

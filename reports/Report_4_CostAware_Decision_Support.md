@@ -1,180 +1,98 @@
-# Progress Report 4 (Sprint 4: 7 Dec – 21 Dec 2026)
+# Progress Report 4: Calibrated Uncertainty & Cost-Aware Maintenance Decision Support
 
-**AI-Based Aircraft Engine Health Monitoring and Cost-Aware Maintenance Decision Support Using Remaining Useful Life Estimation**  
-**University of Europe for Applied Sciences — M.Sc. Data Science Capstone**  
-**Student:** Mohammed Abrar (Matriculation No. 97193111) | **Supervisor:** Dr. Humera Noor  
-**GitHub Repository:** [https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-](https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-)  
-**Execution Environment:** Apple Silicon (macOS arm64), Python 3.11, PyTorch 2.15.0, Scikit-Learn 1.9.1, SciPy 1.17.1, FastAPI 0.165.2, Pytest 9.2.0, ReportLab 5.1.0  
+**Project Title:** AI-Based Aircraft Engine Health Monitoring and Cost-Aware Maintenance Decision Support Using Remaining Useful Life Estimation  
+**University:** University of Europe for Applied Sciences — M.Sc. Data Science Capstone  
+**Student:** Mohammed Abrar (Matriculation No. 97193111)  
+**Supervisor:** Dr. Humera Noor  
+**Sprint Period:** Sprint 4 (7 December – 21 December 2026)  
+**Standard Deviation Convention:** Population standard deviation (`np.std(..., ddof=0)`) used consistently across all tables and narrative.
 
 ---
 
 ## Executive Summary
 
-Sprint 4 closes the loop from prognostic RUL estimation to calibrated, cost-aware maintenance decisions on NASA C-MAPSS FD001 using the champion default `W = 30` Stacked LSTM across 5 fixed seeds (`ddof = 0` population std throughout). First, 5-fold engine-level out-of-fold (OOF) split conformal calibration fixes MC-dropout over-confidence: nested OOF 90% coverage rises from **48.2% to 89.8%**, Sprint 3 test coverage rises from **63.0% to 96.0%** (50%: 37%→64%; 80%: 58%→91%), and a separate 64/16/20 calibration split yields **94.0%** test coverage (50%: 28%→52%; 80%: 51%→86%). Next, replaying all 100 full run-to-failure OOF trajectories under an illustrative 10× renewal-cost model ($C_{sched}=\$10\text{k}$, $C_{fail}=\$100\text{k}$, 10-cycle scheduling lead time), the calibrated uncertainty-aware policy achieves **$56.86 ± $3.21/cycle** (`0.4 ± 0.5` failures/100)—cutting cost by **18.1%** vs. RUL Threshold (**$69.41/cycle**, `3.0` failures) and **37.7%** vs. Fixed-Interval PM (**$91.27/cycle**), within 11.6% of the Oracle (**$50.94/cycle**). It beats RUL Threshold across every tested cost ratio from 2× to 50×.
+Sprint 4 calibrates the champion default `W = 30` Stacked LSTM's epistemic uncertainty and evaluates renewal-cost maintenance policies on NASA C-MAPSS FD001 across 5 fixed seeds (`[42, 123, 456, 789, 2026]`). Split conformal calibration fitted strictly on interior non-clipped out-of-fold (OOF) windows lifts nested OOF 90% coverage from **48.2% to 89.8%**, while slightly **over-covering** the truncated single-window FD001 test fleet at **96.0%** (OOF fit) and **94.0%** (separate 64/16/20 calibration split) with mean interval widths more than doubling (`21.7 → 46.7` and `22.4 → 43.0` cycles). Replaying all 100 full OOF run-to-failure trajectories under an illustrative 10× cost model (\$10k planned vs. \$100k failure, conservative 10-cycle lead time), validation-tuned uncertainty-aware replacement reaches **\$56.86 ± \$3.21/cycle** (calibrated $\sigma$) vs. **\$57.29 ± \$2.70/cycle** (raw $\sigma$) — a paired difference of only `-\$0.43 ± \$2.24/cycle` (engine-level bootstrap 95% CI `[-\$2.44, +\$0.59]`, straddling zero). **Plainly stated, calibration did not improve decision cost once $\tau$ is tuned** (and under the untuned closed-form rule $\tau_{\text{renewal}}^* = 0.0054$, calibration increased cost from \$57.35 to \$65.85/cycle). The **18.1% saving** over Deterministic RUL Threshold (\$69.41 ± \$18.56/cycle) comes from incorporating predictive uncertainty $\sigma$ at all, not from calibrating it — though calibration remains essential for trustworthy intervals and probabilities when $\tau$ cannot be empirically tuned. Uncertainty-aware replacement achieves lower mean cost at every tested ratio (2×–50×, 4/5 seeds), with clearer economic separation from about **5× onward**.
 
 ---
 
-## 1. Status Update: Sprint 4 Tasks Against Project Plan
+## 1. Status Update Against Project Plan
 
-**Overall status vs. plan:** On track. All planned Sprint 4 tasks (4.1–4.5) have been executed, verified across 5-fold cross-validation and 5 random seeds with zero leakage, and supported by a containerized FastAPI inference prototype and automated pytest CI pipeline.
-
-| ID | Planned Task (from Project Plan) | Status | Comments & Verified Technical Findings |
+| ID | Planned Sprint 4 Task | Status | Verified Outcomes & Evidence |
 | :--- | :--- | :---: | :--- |
-| **4.1** | Out-of-fold predictions & conformal calibration of $\sigma$ | **Done** | Trained 25 default `W = 30` Stacked LSTMs (5 engine-disjoint folds × 5 seeds, 50-pass MC Dropout) over all 100 FD001 training engines (`scripts/run_sprint4_oof_calibration.py`). Fitted split conformal quantiles on interior non-clipped standardized residuals $|y-\mu|/\sigma$ ($\sigma \ge 1.0$). Nested OOF coverage improved from 14.9%→50.6% (50%), 36.4%→79.8% (80%), and 48.2%→89.8% (90%). On FD001 test engines ($N=100$), Sprint 3 `lstm_fd001_mc.csv` 90% coverage rose from 63.0% to 96.0%; a separate 64/16/20 split achieved 52.0% / 86.0% / 94.0% at nominal 50% / 80% / 90%. |
-| **4.2** | Renewal-cost model & decision rule derivation | **Done** | Formulated long-run renewal cost per operating cycle $\bar{c}(\pi) = \sum C_i / \sum U_i$ under illustrative costs ($C_{sched}=\$10\text{k}$, $C_{fail}=\$100\text{k}$, $C_{waste}$ per unused cycle, 10-cycle MRO scheduling lead time). Derived the renewal-adjusted failure risk threshold $\tau_{renewal}^*$ explicitly accounting for future replacement of surviving engines (correcting the myopic $C_{sched}/C_{fail}$ first approximation). |
-| **4.3** | Full run-to-failure policy simulation (5 seeds, nested CV) | **Done** | Replayed all 100 full run-to-failure OOF trajectories cycle-by-cycle (`scripts/run_sprint4_policy_simulation.py`) comparing RTF, Fixed-Interval PM, RUL Threshold, Renewal Theoretical (Raw & Calibrated $\sigma$), Uncertainty-Aware (Raw & Calibrated $\sigma$), and Oracle. All parameters ($T, h, \tau, c_{90}$) tuned strictly on non-test folds (80 engines) and evaluated on unseen folds (20 engines × 5 folds × 5 seeds). At 10× ratio, Calibrated Uncertainty-Aware won at **$56.86 ± $3.21/cycle** (`0.4 ± 0.5` failures/100) vs. **$69.41 ± $18.56** for RUL Threshold (`3.0 ± 3.6` failures). |
-| **4.4** | Cost-ratio & wasted-life sensitivity analysis | **Done** | Swept $C_{fail}/C_{sched} \in \{2, 3, 5, 10, 15, 20, 30, 50\}$ and $C_{waste} \in \{\$0, \$50, \$100, \$200\}$/cycle across all 5 seeds. Calibrated Uncertainty-Aware outperformed Deterministic RUL Threshold at every ratio from **2× upward** (savings growing from −$0.99/cycle at 2× to −$12.55/cycle at 10× and −$69.86/cycle at 50×), and across all four $C_{waste}$ levels. |
-| **4.5** | Report 4, charts, API prototype, Docker & CI tests | **Done** | Generated 4 publication figures, compiled `Progress_Report_4.pdf`, packaged versioned champion artifact (`models/champion_lstm_w30/`), built FastAPI `/health` & `/predict` service (`mean = 3.97 ms` for 50 MC passes), `Dockerfile`, `docker-compose.yml`, 7 passing `pytest` tests, and GitHub Actions CI. |
+| **4.1** | Out-of-fold predictions & split conformal calibration of $\sigma$ | **Done** | Trained 25 default `W = 30` LSTMs (5 folds × 5 seeds, 50-pass MC Dropout). Fitted split conformal quantiles strictly on interior non-clipped windows (`1 < μ < 124`, `σ ≥ 1.0`). Nested OOF 90% coverage: `48.2% → 89.8%`; FD001 test fleet: `63.0% → 96.0%` (OOF) and `67.0% → 94.0%` (64/16/20 split), over-covering slightly due to OOF-vs-test truncation shift. |
+| **4.2** | Renewal-cost model, lead-time accounting & decision rule | **Done** | Formulated long-run renewal cost per cycle ($\sum C_i / \sum U_i$) with conservative 10-cycle lead-time accounting. Derived single-step marginal renewal threshold $\tau_{\text{renewal}}^* = 0.0054$ vs. myopic `0.100`, and diagnosed the ~66–80× gap vs. tuned cumulative-risk $\bar{\tau}^* = 0.355$ via a new Cost-vs-$\tau$ curve (`results/sprint4_charts/cost_vs_tau_diagnostic.png`). |
+| **4.3** | Full run-to-failure policy simulation (5 seeds) | **Done** | Replayed all 100 full OOF trajectories with nested 5-fold validation tuning (zero leakage). At 10×: Calibrated Unc.-Aware `\$56.86 ± \$3.21` vs. Raw Unc.-Aware `\$57.29 ± \$2.70` (calibration did not reduce cost once $\tau$ is tuned), both outperforming RUL Threshold (`\$69.41 ± \$18.56`) and Fixed PM (`\$91.27`); Oracle `\$50.94`. |
+| **4.4** | Cost-ratio & wasted-life sensitivity + paired CIs | **Done** | Swept $R \in \{2, 3, 5, 10, 15, 20, 30, 50\}$ and $C_{\text{waste}} \in \{\$0, \$50, \$100, \$200\}$/cyc with paired 5-seed diffs and engine-level paired bootstrap 95% CIs. Lower mean cost at every ratio (4/5 seeds); clearer separation from ~5× onward (`-\$5.17/cyc`, CI `[-7.98, -2.51]`). |
+| **4.5** | Report 4, charts, API prototype & CI evidence | **Done** | Compiled `reports/Progress_Report_4.pdf` (5 figures), packaged `models/champion_lstm_w30/` (`MODEL_CARD.md`), built FastAPI `/health` & `/predict` (`scripts/benchmark_api.py` → `3.97 ms` mean / `4.52 ms` p95 in `results/api_latency_benchmark.json`), `Dockerfile`, verbatim `pytest -q` output (`results/pytest_sprint4_output.txt`: `7 passed`), and passing GitHub Actions CI (`.github/workflows/ci.yml`). LinkedIn post: kept outside academic PDF (link to be added upon publication). |
 
 ---
 
 ## 2. Out-of-Fold Uncertainty Calibration (Task 4.1)
 
-### 2.1 Zero-Leakage 5-Fold Cross-Validation & Boundary-Clipping Diagnostic
-In Sprint 3, the default `W = 30` Stacked LSTM achieved only **63.0%** empirical coverage for nominal 90% Monte Carlo Dropout intervals on the 100 FD001 test engines—too over-confident to drive maintenance triggers directly. To calibrate $\sigma$ without any test leakage:
-1. **5-Fold Engine-Disjoint Cross-Validation (5 Seeds):** The 100 FD001 training engines were partitioned into 5 disjoint folds of 20 engines each (`[42, 123, 456, 789, 2026]`). For each held-out fold $k$, the remaining 80 engines were split disjointly into **64 training engines** (used to fit Min-Max scalers and train the default `W = 30` LSTM) and **16 early-stopping validation engines** (used strictly for early stopping and LR scheduling). Fifty-pass MC Dropout was then evaluated across every monitored cycle ($t = 30 \dots L_e$) of the 20 unseen engines in fold $k$ (`results/sprint4_oof_predictions.npz`, 17,731 OOF windows per seed).
-2. **Separate 3-Way Split (64 Train / 16 Early-Stop / 20 Calibration):** Independently, we trained a single champion model on engines 1–64, early-stopped on engines 65–80, and fitted split conformal quantiles strictly on **20 separate calibration engines** (units 81–100, never exposed to training or early stopping), saving the artifact to `models/champion_lstm_w30/`.
-3. **Diagnostic Fix for Boundary Clipping:** Clipping MC Dropout forward passes to `[0, 125]` collapses raw $\sigma \to 0$ on ~10% of OOF cycles near `RUL = 0` or `RUL = 125`, causing unregularized standardized residuals $|y - \mu| / \sigma$ to explode. Applying a 1-cycle uncertainty floor ($\sigma_{\text{eff}} = \max(\sigma, 1.0)$) and fitting split conformal quantiles on interior non-clipped windows ($1 < \mu < 124$, $\sigma \ge 1.0$) resolves this cleanly.
+- **Interior-Window Scope:** Clipping MC Dropout passes to `[0, 125]` drives $\sigma \to 0$ near RUL = 0/125 on ~10% of OOF cycles. We applied a 1-cycle floor ($\sigma \ge 1.0$) and fitted split conformal quantiles $q_{1-\alpha}$ strictly on **interior non-clipped windows (`1 < μ < 124`, `σ ≥ 1.0`)**. Accordingly, the finite-sample conformal coverage guarantee holds for interior predictions and does **not** apply to predictions near the clipped `0` or `125` boundaries.
+- **Test Over-Coverage & Distribution Shift:** On nested interior OOF CV (5 seeds), empirical coverage matches nominal targets tightly: `14.9% → 50.6%` (50%), `36.4% → 79.8%` (80%), and `48.2% → 89.8%` (90%). On the FD001 test fleet ($N=100$), conformal intervals **over-cover** (`96.0%` OOF fit, `94.0%` 3-way split vs. nominal `90%`) while more than doubling interval width (`21.7 → 46.7` and `22.4 → 43.0` cycles). This occurs because OOF calibration pools **all cycles of full trajectories** (raw 90% coverage `48.2%`), whereas C-MAPSS test evaluates **one truncated window per engine** (raw 90% coverage `63.0%–67.0%`).
 
-### 2.2 Split Conformal Calibration Formula
-For calibration windows $i = 1, \dots, n$, standardized nonconformity scores are computed as $s_i = |y_i - \hat{\mu}_i| / \max(\hat{\sigma}_i, 1.0)$. For target coverage $1 - \alpha$, the finite-sample split conformal quantile is:
-$$\hat{q}_{1-\alpha} = \text{Quantile}\!\left(\{s_i\}_{i=1}^n,\; \frac{\lceil (n+1)(1-\alpha) \rceil}{n}\right)$$
-yielding calibrated prediction intervals $[\hat{\mu} - \hat{q}_{1-\alpha}\hat{\sigma},\; \hat{\mu} + \hat{q}_{1-\alpha}\hat{\sigma}]$ clipped to $[0, 125]$, and a corresponding Gaussian tail-probability scale factor $c_{90} = \hat{q}_{0.90} / 1.6449$ so $\hat{\sigma}_{\text{cal}} = c_{90}\hat{\sigma}$.
-
-### 2.3 Calibration Results: Before vs. After (OOF Nested CV & FD001 Test Fleet)
-
-**A. Nested Out-of-Fold Verification on 100 Full Trajectories (5 Seeds, Mean ± Std, `ddof=0`):**
-When each fold $k$ is calibrated strictly on the other 4 folds (80 engines) and evaluated on fold $k$'s interior windows, empirical coverage hits nominal targets almost exactly:
-- **50% Nominal:** Raw **14.9 ± 1.1%** → Calibrated **50.6 ± 0.2%**
-- **80% Nominal:** Raw **36.4 ± 3.6%** → Calibrated **79.8 ± 0.2%**
-- **90% Nominal:** Raw **48.2 ± 3.5%** → Calibrated **89.8 ± 0.2%**
-
-**B. FD001 Test Fleet ($N = 100$ Test Engines, 95% Bootstrap CIs over 2,000 Resamples):**
-
-| Nominal Level | Sprint 3 `lstm_fd001_mc.csv` Raw Coverage (Width) | Sprint 3 + OOF Conformal (`q_90=4.16, c=2.53`) | 3-Way Split (64/16/20) Raw Coverage (Width) | 3-Way Split + Separate Cal (`q_90=3.50, c=2.13`) |
+| Nominal Target | Sprint 3 Raw (Width) | Sprint 3 + OOF Conformal (Width) | 3-Way Split Raw (Width) | 3-Way + Separate Cal (Width) |
 | :---: | :---: | :---: | :---: | :---: |
-| **50%** | 37.0% `[28–47]` (9.4) | **64.0%** `[55–74]` (22.6) | 28.0% `[20–37]` (9.6) | **52.0%** `[42–62]` (18.3) |
-| **60%** | 43.0% `[34–53]` (11.7) | **80.0%** `[72–88]` (26.7) | 34.0% `[25–44]` (11.9) | **67.0%** `[58–77]` (22.1) |
-| **70%** | 52.0% `[43–62]` (14.3) | **88.0%** `[82–94]` (31.5) | 39.0% `[30–49]` (14.5) | **79.0%** `[71–87]` (26.8) |
-| **80%** | 58.0% `[48–68]` (17.4) | **91.0%** `[85–96]` (37.4) | 51.0% `[41–61]` (17.8) | **86.0%** `[79–92]` (33.2) |
-| **90%** | **63.0%** `[53–73]` (21.7) | **96.0%** `[91–99]` (46.7) | **67.0%** `[58–77]` (22.4) | **94.0%** `[89–98]` (43.0) |
-| **95%** | 74.0% `[66–83]` (25.2) | **98.0%** `[95–100]` (55.8) | 75.0% `[66–84]` (26.2) | **99.0%** `[97–100]` (53.3) |
-
-*Key Calibration Finding:* Both leak-free calibration methods completely eliminate the severe under-coverage observed in Sprint 3. On the matched 3-way split (where training and test share the exact same 64-engine model), nominal 50%, 80%, and 90% all lie inside their 95% bootstrap confidence intervals (**52.0%**, **86.0%**, **94.0%**). Applying 64-engine OOF quantiles to the 80-engine Sprint 3 model (`lstm_fd001_mc.csv`) produces slightly conservative coverage (**96.0%** at nominal 90%) because the 80-engine model has lower test RMSE (14.00 vs. 17.59 OOF), widening the mean 90% interval from 21.7 to 46.7 cycles.
+| **50%** | 37.0% [28–47] (w=9.4) | **64.0%** [55–74] (w=22.6) | 28.0% [20–37] (w=9.6) | **52.0%** [42–62] (w=18.3) |
+| **80%** | 58.0% [48–68] (w=17.4) | **91.0%** [85–96] (w=37.4) | 51.0% [41–61] (w=17.8) | **86.0%** [79–92] (w=33.2) |
+| **90%** | 63.0% [53–73] (w=21.7) | **96.0%** [91–99] (w=46.7) | 67.0% [58–77] (w=22.4) | **94.0%** [89–98] (w=43.0) |
+| **95%** | 74.0% [66–83] (w=25.2) | **98.0%** [95–100] (w=55.8) | 75.0% [66–84] (w=26.2) | **99.0%** [97–100] (w=53.3) |
 
 ---
 
-## 3. Renewal-Cost Model & Decision Rule Derivation (Task 4.2)
+## 3. Renewal-Cost Model, Conservative Lead-Time Accounting & 80× Threshold Gap (Task 4.2)
 
-### 3.1 Illustrative Cost Parameters & Operational Lead Time
-All monetary figures below are **illustrative academic assumptions** (not proprietary airline or MRO financial data) and are varied widely in Section 5:
-- **Scheduled Replacement Cost:** $C_{\text{sched}} = \$10,000$ per planned shop visit.
-- **Unplanned Failure / AOG Cost:** $C_{\text{fail}} = \$100,000$ per unplanned failure (baseline ratio $R = C_{\text{fail}}/C_{\text{sched}} = 10$, swept over $R \in [2, 50]$).
-- **Wasted Useful Life Penalty:** $C_{\text{waste}}$ per unused flight cycle (baseline $\$0$/cycle since early replacement already shortens operating cycles in the renewal denominator; swept over $C_{\text{waste}} \in \{\$0, \$50, \$100, \$200\}$/cycle).
-- **Operational Scheduling Lead Time:** $L_{\text{lead}} = 10$ flight cycles. To avoid an unplanned in-service failure, a replacement alert must trigger at $t \le L_e - L_{\text{lead}}$ so the aircraft can be routed to an MRO hangar before failure at $L_e$.
-
-### 3.2 Renewal Cost per Operating Cycle
-Evaluating total cost alone ignores that replacing an engine early reduces its delivered flight cycles. By the **Renewal-Reward Theorem**, the long-run expected cost per operating cycle across a fleet of $N$ full engine lifecycles is:
-$$\bar{c}(\pi) = \frac{\sum_{i=1}^{N} C_i}{\sum_{i=1}^{N} U_i}$$
-where an engine replaced early at $t_i \le L_i - L_{\text{lead}}$ incurs $C_i = C_{\text{sched}} + C_{\text{waste}}(L_i - t_i)$ over $U_i = t_i$ operating cycles, whereas an engine that fails in service incurs $C_i = C_{\text{fail}}$ over $U_i = L_i$ operating cycles.
-
-### 3.3 Proper Renewal-Adjusted Threshold vs. Myopic First Approximation
-The simple one-step threshold $\tau_{\text{myopic}} = C_{\text{sched}} / C_{\text{fail}}$ (`0.100` at 10×) assumes that an engine surviving the current horizon incurs zero future cost. In reality, a surviving engine **still requires scheduled replacement later** at cost $C_{\text{sched}}$ while delivering extra operating cycles valued at the long-run renewal rate $g^* \approx C_{\text{sched}} / \bar{L}$ (`$48.47/cycle` for FD001 mean lifetime $\bar{L} = 206.3$ cycles). Balancing marginal excess failure risk $p \cdot (C_{\text{fail}} - C_{\text{sched}})$ against the renewal value of deferring maintenance by planning horizon $h = L_{\text{lead}}$ yields:
-$$\tau_{\text{renewal}}^* = \frac{(g^* + C_{\text{waste}}) \cdot h}{(C_{\text{fail}} - C_{\text{sched}}) + (g^* + C_{\text{waste}}) \cdot h}$$
-At the 10× baseline ($h = 10, C_{\text{waste}} = 0$), $\tau_{\text{renewal}}^* = \mathbf{0.0054}$—nearly 20× stricter than the myopic `0.100`, reflecting that sacrificing 10 cycles of useful life costs only ~$485 in renewal value whereas preventing an unplanned failure saves $90,000 in excess cost. In practice, we evaluate both this closed-form renewal threshold (zero parameter tuning) and a validation-tuned threshold $\tau$ on $P(\text{RUL} \le h \mid \hat{\mu}, \hat{\sigma}_{\text{cal}}) \ge \tau$.
+- **Illustrative Cost Assumptions:** $C_{\text{sched}} = \$10{,}000$, $C_{\text{fail}} = \$100{,}000$ (10× baseline, swept 2×–50×), $C_{\text{waste}} \in \{\$0, \$50, \$100, \$200\}$/cycle, and scheduling lead time $L_{\text{lead}} = 10$ flight cycles.
+- **Conservative Lead-Time Accounting:** When a planned replacement triggers at cycle $t \le L_e - 10$, our simulator credits operating life strictly up to the trigger cycle ($U_i = t$) and counts the entire remaining $L_e - t$ cycles — including the 10-cycle scheduling lead window — as unused life (hence the Oracle records `10.0` wasted cycles). This is intentionally conservative: if an engine continues operating revenue flights during part of the 10-cycle routing window, realized wasted life and cost per cycle drop for every proactive policy.
+- **Exact Probability Definitions & Why Closed-Form $\tau_{\text{renewal}}^* = 0.0054$ Differs by ~66–80× From Tuned $\tau^*$ (`0.355` Mean, `0.45` Fold 0):**
+  - The closed-form renewal formula $\tau_{\text{renewal}}^* = \frac{(g^* + C_{\text{waste}})h}{(C_{\text{fail}} - C_{\text{sched}}) + (g^* + C_{\text{waste}})h} = 0.0054$ applies to a **single-step marginal failure hazard** over $h = 10$ cycles assuming an unbiased exact Gaussian tail.
+  - Our operational policy triggers on the **cumulative horizon probability** $P(\text{RUL} \le 10) = \Phi((10 - \mu)/(c\cdot\sigma))$. Because conformal scaling $c \approx 2.13–2.53$ widens $\sigma$ to absorb heavy-tailed errors across the entire trajectory, the far-left Gaussian tail crosses `0.0054` roughly `~54 cycles` early (`\$65.85/cyc`, `0.0` failures). Empirical validation tuning corrects this model mismatch by shifting $\tau^*$ to **`0.355 ± 0.126`** across the 25 folds (see `results/sprint4_charts/cost_vs_tau_diagnostic.png`).
 
 ---
 
 ## 4. Full Run-to-Failure Policy Simulation (Task 4.3)
 
-### 4.1 Zero-Leakage Nested Evaluation Protocol
-Because the 100 C-MAPSS test engines truncate before failure, policies **cannot** be replayed to failure on the test set. Instead, we replay all **100 full run-to-failure FD001 trajectories** using strictly out-of-fold predictions across all 5 seeds (`scripts/run_sprint4_policy_simulation.py`). For every held-out fold $k \in \{0, \dots, 4\}$ (20 engines), the conformal scaling factor $c_{90}$ and every tunable policy parameter ($T, h, \tau$) are fitted **strictly on the other 4 folds (80 engines)** and evaluated frozen on the 20 unseen engines of fold $k$.
-
-### 4.2 Baseline Policy Comparison (10× Illustrative Ratio, 10-Cycle Lead Time, 5 Seeds Mean ± Std)
-
-| Maintenance Policy | Cost / Operating Cycle ($/cyc) | Unplanned Failures (/100) | Avg. Wasted Life (cyc) | Planned Shop Visits (/100) | Relative Cost vs. RUL Threshold |
+| Maintenance Policy | Cost / Cycle (\$) | Failures (/100) | Avg Wasted (cyc) | Shop Visits | vs. RUL Thr. |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Run-to-Failure (RTF)** | $484.71 ± $0.00 | 100.0 ± 0.0 | 0.0 ± 0.0 | 0.0 | +598.3% |
-| **Fixed-Interval PM** ($T$ tuned) | $91.27 ± $0.00 | 1.0 ± 0.0 | 86.9 ± 0.0 | 99.0 | +31.5% |
-| **Deterministic RUL Threshold** ($h$ tuned) | $69.41 ± $18.56 | 3.0 ± 3.6 | 22.8 ± 2.7 | 97.0 | Baseline (0.0%) |
-| **Renewal Theory — Raw $\sigma$** ($\tau=0.0054$) | $57.35 ± $1.68 | 0.2 ± 0.4 | 28.8 ± 2.7 | 99.8 | −17.4% |
-| **Renewal Theory — Calibrated $\sigma$** ($\tau=0.0054$) | $65.85 ± $1.02 | **0.0 ± 0.0** | 54.4 ± 2.3 | 100.0 | −5.1% |
-| **Uncertainty-Aware — Raw $\sigma$** ($\tau$ tuned) | $57.29 ± $2.70 | 0.6 ± 0.5 | 22.3 ± 1.3 | 99.4 | −17.5% |
-| **Uncertainty-Aware — Calibrated $\sigma$** ($\tau$ tuned) | **$56.86 ± $3.21** | **0.4 ± 0.5** | 24.0 ± 2.8 | 99.6 | **−18.1%** |
-| **Oracle (Theoretical Lower Bound)** | $50.94 ± $0.00 | 0.0 ± 0.0 | 10.0 ± 0.0 | 100.0 | −26.6% |
+| Run-to-Failure (RTF) | \$484.71 ± \$0.00 | 100.0 ± 0.0 | 0.0 ± 0.0 | 0.0 | +598.3% |
+| Fixed-Interval PM ($T$ tuned) | \$91.27 ± \$0.00 | 1.0 ± 0.0 | 86.9 ± 0.0 | 99.0 | +31.5% |
+| Deterministic RUL Threshold ($h$ tuned) | \$69.41 ± \$18.56 | 3.0 ± 3.6 | 22.8 ± 2.7 | 97.0 | 0.0% |
+| Renewal Theory — Raw $\sigma$ ($\tau = 0.0054$) | \$57.35 ± \$1.68 | 0.2 ± 0.4 | 28.8 ± 2.7 | 99.8 | -17.4% |
+| Renewal Theory — Cal $\sigma$ ($\tau = 0.0054$) | \$65.85 ± \$1.02 | 0.0 ± 0.0 | 54.4 ± 2.3 | 100.0 | -5.1% |
+| **Uncertainty-Aware — Raw $\sigma$ ($\tau$ tuned)** | **\$57.29 ± \$2.70** | **0.6 ± 0.5** | **22.3 ± 1.3** | **99.4** | **-17.5%** |
+| **Uncertainty-Aware — Cal $\sigma$ ($\tau$ tuned)** | **\$56.86 ± \$3.21** | **0.4 ± 0.5** | **24.0 ± 2.8** | **99.6** | **-18.1%** |
+| Oracle (Lower Bound, $t = L - 10$) | \$50.94 ± \$0.00 | 0.0 ± 0.0 | 10.0 ± 0.0 | 100.0 | -26.6% |
 
-### 4.3 Key Simulation Findings
-1. **Calibrated Uncertainty-Aware Wins Overall:** At the 10× baseline, the validation-tuned Calibrated Uncertainty-Aware policy achieves the lowest renewal cost (**$56.86 ± $3.21/cycle**), cutting cost by **18.1%** vs. Deterministic RUL Threshold (**$69.41 ± $18.56/cycle**) and **37.7%** vs. Fixed-Interval PM (**$91.27/cycle**), while sitting within **11.6%** of the theoretical Oracle (**$50.94/cycle**).
-2. **86.7% Failure Reduction at Nearly Identical Wasted Life:** Deterministic RUL Threshold suffers **3.0 ± 3.6** unplanned failures per 100 engines (with large seed-to-seed volatility: `± $18.56/cycle`) because point estimates occasionally overestimate RUL near the 10-cycle lead time. Calibrated Uncertainty-Aware slashes failures to **0.4 ± 0.5** per 100 engines (−86.7%) while adding only **1.2 cycles** of wasted life (`24.0` vs. `22.8` cycles).
-3. **Closed-Form Renewal Theory vs. Validation-Tuned $\tau$:** Plugging calibrated $\sigma_{\text{cal}}$ (`2.5×` wider) directly into the strict zero-tuning theoretical threshold $\tau_{\text{renewal}}^* = 0.0054$ eliminates failures completely (**0.0 ± 0.0** failures across all 500 engine-seed replays!) at **$65.85 ± $1.02/cycle**, still beating both Fixed PM and RUL Threshold, though its conservative Gaussian far-tail assumption wastes 54.4 cycles. Validation-tuning $\tau$ recovers those wasted cycles while preserving near-zero failure risk.
+**Plain Assessment of Calibration's Role:** Calibration did **not** improve decision cost once $\tau$ is tuned (`\$56.86` vs. `\$57.29`; paired diff `-\$0.43 ± \$2.24/cyc`, engine bootstrap 95% CI `[-2.44, +0.59]`), and worsened cost under fixed closed-form $\tau = 0.0054$ (`\$65.85` vs. `\$57.35`). The **18.1% cost reduction** vs. RUL Threshold stems from using predictive uncertainty $\sigma$ at all, not from calibrating it. Calibration remains valuable for honest coverage intervals and interpretable risk probabilities when $\tau$ cannot be tuned.
 
 ---
 
-## 5. Sensitivity Analysis & Break-Even Cost Ratio (Task 4.4)
+## 5. Cost-Ratio Sensitivity & Paired Statistical Verification (Task 4.4)
 
-### 5.1 Cost-Ratio Sensitivity ($C_{\text{fail}}/C_{\text{sched}} \in [2, 50]$, $C_{\text{waste}}=\$0$, 5-Seed Mean $/cycle)
+| Ratio ($R$) | Fixed PM | RUL Thr. | UncCal | Paired 5-Seed Diff (UncCal − RUL) | Engine Bootstrap 95% CI (UncCal − RUL) | Paired CI (Cal − Raw) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **2×** | \$77.59 | \$55.66 | **\$54.67** | -0.99 ± 1.46 (4/5 wins) | **[-1.60, -0.42]** | [-0.21, +0.13] |
+| **3×** | \$82.47 | \$57.28 | **\$54.91** | -2.38 ± 3.19 (4/5 wins) | **[-3.74, -1.15]** | [-0.52, +0.14] |
+| **5×** | \$89.55 | \$60.92 | **\$55.75** | -5.17 ± 6.69 (4/5 wins) | **[-7.98, -2.51]** | [-0.83, +0.57] |
+| **10×** | \$91.27 | \$69.41 | **\$56.86** | -12.54 ± 16.18 (4/5 wins) | **[-18.90, -6.44]** | [-2.44, +0.59] |
+| **15×** | \$95.45 | \$77.69 | **\$57.98** | -19.71 ± 25.27 (4/5 wins) | **[-29.74, -10.34]** | [-4.11, +0.60] |
+| **20×** | \$99.64 | \$85.97 | **\$59.09** | -26.87 ± 34.35 (4/5 wins) | **[-40.38, -14.08]** | [-5.81, +0.61] |
+| **30×** | \$108.01 | \$102.53 | **\$61.32** | -41.20 ± 52.52 (4/5 wins) | **[-62.30, -21.49]** | [-9.02, +0.66] |
+| **50×** | \$124.76 | \$135.64 | **\$65.78** | -69.86 ± 88.86 (4/5 wins) | **[-106.84, -36.77]** | [-15.59, +0.74] |
 
-| Ratio ($R$) | RTF | Fixed PM | RUL Threshold | Renewal (Raw $\sigma$) | Renewal (Cal $\sigma$) | Unc.-Aware (Cal $\sigma$) | Oracle | Savings: Unc.-Cal vs. RUL |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **2×** | $96.94 | $77.59 | $55.66 | $55.38 | $59.56 | **$54.67** | $50.94 | **−$0.99/cyc (−1.8%)** |
-| **3×** | $145.41 | $82.47 | $57.28 | $55.80 | $61.45 | **$54.91** | $50.94 | **−$2.37/cyc (−4.1%)** |
-| **5×** | $242.35 | $89.55 | $60.92 | $56.45 | $63.42 | **$55.75** | $50.94 | **−$5.17/cyc (−8.5%)** |
-| **10×** | $484.71 | $91.27 | $69.41 | $57.35 | $65.85 | **$56.86** | $50.94 | **−$12.55/cyc (−18.1%)** |
-| **15×** | $727.06 | $95.45 | $77.69 | $58.12 | $67.68 | **$57.98** | $50.94 | **−$19.71/cyc (−25.4%)** |
-| **20×** | $969.41 | $99.64 | $85.97 | $58.79 | $69.62 | **$59.09** | $50.94 | **−$26.88/cyc (−31.3%)** |
-| **30×** | $1,454.12 | $108.01 | $102.53 | $60.07 | $74.75 | **$61.32** | $50.94 | **−$41.21/cyc (−40.2%)** |
-| **50×** | $2,423.54 | $124.76 | $135.64 | $62.57 | $87.66 | **$65.78** | $50.94 | **−$69.86/cyc (−51.5%)** |
-
-### 5.2 Explicit Wasted-Life Cost Sensitivity ($C_{\text{waste}} \in \{\$0, \$50, \$100, \$200\}$/cycle)
-
-| $C_{\text{waste}}$ ($/cyc) | Ratio 5× (RUL vs. Unc.-Cal) | Ratio 10× (RUL vs. Unc.-Cal) | Ratio 20× (RUL vs. Unc.-Cal) | Ratio 50× (RUL vs. Unc.-Cal) |
-| :---: | :---: | :---: | :---: | :---: |
-| **$0** | $60.92 vs. **$55.75** | $69.41 vs. **$56.86** | $85.97 vs. **$59.09** | $135.64 vs. **$65.78** |
-| **$50** | $66.28 vs. **$61.54** | $75.46 vs. **$63.46** | $92.19 vs. **$65.69** | $141.87 vs. **$72.37** |
-| **$100** | $72.04 vs. **$67.73** | $80.10 vs. **$69.67** | $98.41 vs. **$72.28** | $148.09 vs. **$78.97** |
-| **$200** | $83.36 vs. **$79.82** | $91.63 vs. **$81.21** | $109.01 vs. **$85.46** | $160.54 vs. **$92.15** |
-
-*Break-Even & Regime Interpretation:*
-- **Break-Even Ratio:** Under the 10-cycle lead-time renewal model, the validation-tuned Calibrated Uncertainty-Aware policy beats Deterministic RUL Threshold across the **entire tested range starting at $R = 2\times$** (where savings are modest at −$0.99/cycle) and becomes decisively superior above **$R \ge 5\times$** (−$5.17/cycle at 5×, −$12.55/cycle at 10×, −$26.88/cycle at 20×, and −$69.86/cycle at 50×).
-- **Failure of Point-Estimate Thresholds at High Asymmetry:** At $R = 50\times$, Deterministic RUL Threshold (**$135.64/cycle**) actually becomes **worse than naive Fixed-Interval PM ($124.76/cycle)** because its `3.0` unplanned failures per 100 engines dominate total cost.
-- **No Single Policy Dominates Everywhere:** Notice that closed-form `Renewal (Cal σ)` is overly conservative at low cost ratios ($R = 2\times$–$5\times$, costing $59.56–$63.42 vs. $55.66–$60.92 for RUL Threshold), whereas at $R \ge 10\times$ it beats RUL Threshold with zero failures. Conversely, at $R \ge 20\times$, closed-form `Renewal (Raw σ)` edges out validation-tuned `Unc.-Aware (Cal σ)` slightly ($58.79 vs. $59.09 at 20×; $62.57 vs. $65.78 at 50×) because `tau = 0.0054` on unscaled $\sigma$ happens to sit right in the sweet spot of 0.2 failures and 28.8 wasted cycles—confirming that both $\sigma$ calibration and validation-set policy tuning must be evaluated together across regimes rather than assuming one rule always wins.
+*Takeaway:* Uncertainty-Aware achieves **lower mean cost at every tested ratio (winning 4/5 seeds)**, with modest margin at 2× (`-\$0.99/cyc`, 1.8%) and **clearly substantial separation from approximately 5× onward**.
 
 ---
 
-## 6. Example Held-Out Engine Decision Timeline (FD001 Unit 34)
+## 6. Held-Out Engine Case Studies: Success Case & Hard Failure Case
 
-To illustrate how calibrated uncertainty operates cycle-by-cycle, **FD001 Unit 34** (Fold 0 held-out engine, true failure lifetime $L = 195$ cycles, never seen by Fold 0's model during training, early stopping, or calibration) shows all four regimes clearly (`results/sprint4_charts/example_engine_timeline.png`):
-- **Mid-Life Calibration Contrast (Cycles 110–155):** The raw uncalibrated 90% MC-dropout band misses the true RUL trajectory when the LSTM briefly overestimates RUL, whereas the split conformal 90% band encloses the true trajectory safely.
-- **Fixed-Interval PM ($T = 118$):** Replaces the engine at **cycle 118**, wasting **77 flight cycles** of healthy life (cost `$10,000`).
-- **Deterministic RUL Threshold ($h = 5$):** Because the point estimate stays above 5 cycles past cycle 185, it misses the 10-cycle scheduling lead time and suffers an **unplanned failure at cycle 195** (cost `$100,000`).
-- **Calibrated Uncertainty-Aware ($h = 10, \tau = 0.45$):** As the engine approaches end-of-life, calibrated failure probability $P(\text{RUL} \le 10)$ rises sharply and crosses $\tau = 0.45$ at **cycle 185**—triggering a planned shop visit with **exact 10-cycle lead time** (`$10,000` cost, preventing a `$100,000` failure and saving 67 operating cycles over Fixed-Interval PM).
+- **Success Case — FD001 Unit 34 (Seed 42, Fold 0, True Lifetime `L = 195`):** Selected via ascending ID scan as the first Fold 0 engine (lifetime 150–260) where RUL Threshold failed while Calibrated Uncertainty-Aware succeeded. Fixed PM replaced at cycle `118` (`77` wasted cycles); RUL Threshold missed the 10-cycle lead time and failed (`\$100k`); Calibrated Uncertainty-Aware triggered at cycle **`185`** (exact 10-cycle lead time, `\$10k`).
+- **Hard Failure Case — FD001 Unit 1 (Seed 123, Fold 1, True Lifetime `L = 192`):** Selected as the first held-out engine across seeds where even validation-tuned Calibrated Uncertainty-Aware failed. Late-life RUL overestimation delayed $P(\text{RUL} \le 10)$ past cycle `182`, causing **both** RUL Threshold and tuned Uncertainty-Aware (raw & calibrated) to fail (`\$100k`); only stricter closed-form Renewal Theory ($\tau = 0.0054$) caught it early (`t = 154` cal / `t = 177` raw).
 
 ---
 
-## 7. Engineering Prototype, Limitations & Sprint 5 Plan
+## 7. Limitations & Sprint 5 Plan
 
-### 7.1 Alongside-Sprint-4 Production Engineering Steps
-To prepare smoothly for Sprint 5 without delaying Sprint 4's core research deliverables, the following production foundations were implemented and verified:
-- **Versioned Champion Model Artifact (`models/champion_lstm_w30/`):** Saved `model.pt`, `preprocessor.json`, `calibration.json`, and `MODEL_CARD.md` from the leak-free 64/16/20 split.
-- **FastAPI Inference Service (`api/main.py`):** Exposes `GET /health` and `POST /predict` (accepting a `30 × 14` sensor window, validating finite shapes via Pydantic, enabling Dropout-only MC inference while keeping `BatchNorm1d` frozen in eval mode, and returning RUL, calibrated 90% conformal interval, failure risk, and recommended action). Benchmarked over 30 requests (`scripts/benchmark_api.py`): **mean latency 3.97 ms, p50 3.90 ms, p95 4.52 ms** for 50 MC passes.
-- **Containerization & CI:** Added `Dockerfile`, `docker-compose.yml`, `Makefile`, `.github/workflows/ci.yml`, and `tests/test_pipeline.py` (**7/7 pytest tests passing in 2.53s**, covering zero-leakage engine splits, exact RMSE/MAE/NASA metrics, split conformal coverage, exact renewal-cost accounting, and FastAPI endpoints).
-
-### 7.2 Methodological Limitations
-1. **Simulated Telemetry:** NASA C-MAPSS FD001 represents simulated single-regime HPC degradation without sensor dropouts, maintenance resets, or unmodeled external faults.
-2. **Illustrative Cost Assumptions:** All dollar figures ($C_{\text{sched}}, C_{\text{fail}}, C_{\text{waste}}$) and the 10-cycle lead time are illustrative assumptions; real airline/MRO deployments require site-specific AOG, hangar, and lease-rate inputs.
-3. **Single-Subset Scope & Finite Sample Size:** Sprint 4 policy simulations cover the 100 FD001 trajectories (and test coverage uses 100 test engines, yielding ~±5–10% bootstrap CI widths). Multi-regime extension (FD002/FD004) remains future work.
-4. **Gaussian Tail Approximation in $P(\text{RUL} \le h)$:** While split conformal intervals are distribution-free, computing $P(\text{RUL} \le h)$ via $\mathcal{N}(\hat{\mu}, \hat{\sigma}_{\text{cal}}^2)$ assumes symmetric residuals; quantile regression or empirical residual CDFs could sharpen extreme tail probabilities.
-
-### 7.3 Sprint 5 Plan (21 Dec 2026 – 4 Jan 2027)
-1. **Interactive Streamlit Fleet Dashboard:** Live fleet view connected to the FastAPI backend featuring calibrated 90% RUL bands, alert priority queue, and interactive what-if cost-ratio sliders.
-2. **Experiment Tracking & Reproducibility Hardening:** Integrate MLflow run logging for training/calibration runs and expand pytest + CI coverage (linting, schema tests, robustness under sensor noise/missingness).
-3. **Final Capstone Report Compilation:** Consolidate Sprints 1–5 into the final submission thesis document with complete appendices and reproducibility instructions.
-
----
-
-## Verification & Traceability Confirmation
-Every figure and table in this report traces directly to saved files in this repository:
-- 5-Fold × 5-Seed OOF & Calibration: `scripts/run_sprint4_oof_calibration.py` → `results/sprint4_oof_predictions.npz`, `results/sprint4_calibration_results.json`
-- Policy Simulation & Sensitivity Sweep: `scripts/run_sprint4_policy_simulation.py` → `results/sprint4_policy_results.json`
-- Sprint 4 Charts: `scripts/generate_sprint4_charts.py` → `results/sprint4_charts/*.png`
-- FastAPI Benchmark & Tests: `scripts/benchmark_api.py` → `results/api_latency_benchmark.json`; `pytest -v tests/`
+- **Limitations:** (1) **FD001 only** (single sea-level regime, single HPC fault); (2) **one model architecture** (default `W = 30` Stacked LSTM); (3) **no multi-regime calibration test** (FD002/FD004 untested); (4) **interior-window conformal scope** (no guarantee near clipped `0`/`125` bounds) and OOF-vs-test truncation shift; (5) **assumed illustrative cost ratios** and conservative 10-cycle lead-time accounting; (6) **simulated telemetry** and finite $N = 100$ engine sample size.
+- **Sprint 5 Plan:** Interactive Streamlit fleet dashboard connected to FastAPI, MLflow tracking, sensor-noise/dropout/cross-subset stress testing, and final thesis consolidation.
