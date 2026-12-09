@@ -285,17 +285,17 @@ def generate_pdf_report(
             Paragraph(f"[{ps['engine_bootstrap_95ci_vs_raw'][0]:+.2f}, {ps['engine_bootstrap_95ci_vs_raw'][1]:+.2f}]", s["table_cell"]),
         ])
     story.append(KeepTogether([
-        make_styled_table(sens_rows, [36, 54, 54, 54, 110, 102, 94], header_color="#0D5C75", pad=2.5),
+        make_styled_table(sens_rows, [36, 54, 54, 54, 110, 102, 94], header_color="#0D5C75", pad=2.1),
         Paragraph("<i>Table 3: Renewal cost per cycle ($/cyc, C<sub>waste</sub> = $0) with paired 5-seed differences (wins/5) and engine-level paired bootstrap 95% CIs (2,000 resamples). Cal−Raw CIs straddle zero at every ratio.</i>", s["meta"]),
-        Spacer(1, 4),
+        Spacer(1, 3),
     ]))
 
     sens_chart = "results/sprint4_charts/sensitivity_cost_ratio.png"
     if os.path.exists(sens_chart):
         story.append(KeepTogether([
-            RLImage(sens_chart, width=6.5 * inch, height=2.2 * inch),
+            RLImage(sens_chart, width=5.65 * inch, height=2.10 * inch),
             Paragraph("<b>Figure 4:</b> Renewal cost sensitivity across failure-to-planned cost ratios (Panel A) and explicit wasted-life penalties C<sub>waste</sub> (Panel B).", s["meta"]),
-            Spacer(1, 5),
+            Spacer(1, 3),
         ]))
 
     # SECTION 6: DUAL ENGINE TIMELINES (SUCCESS + HARD FAILURE CASE)
@@ -310,9 +310,9 @@ def generate_pdf_report(
     ex_chart = "results/sprint4_charts/example_engine_timeline.png"
     if os.path.exists(ex_chart):
         story.append(KeepTogether([
-            RLImage(ex_chart, width=6.8 * inch, height=2.85 * inch),
+            RLImage(ex_chart, width=6.45 * inch, height=2.72 * inch),
             Paragraph(f"<b>Figure 5:</b> Side-by-side held-out engine timelines contrasting a success case (Panel A: Unit {ex['unit_id']}) and a hard failure case (Panel B: Unit {hx['unit_id']}) where tuned uncertainty-aware thresholding also missed the 10-cycle scheduling window.", s["meta"]),
-            Spacer(1, 5),
+            Spacer(1, 4),
         ]))
 
     # SECTION 7: PROTOTYPE, LIMITATIONS & SPRINT 5 PLAN
