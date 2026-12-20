@@ -298,7 +298,7 @@ Calibrated strictly without test leakage via 5-fold engine-disjoint OOF CV (× 5
 | **90%** | 48.2 ± 3.5% → **89.8 ± 0.2%** | 63.0% → **96.0%** (w=46.7) | 67.0% → **94.0%** (w=43.0) |
 
 #### B. Out-of-Sample Renewal-Cost Policy Comparison (100 Full Run-to-Failure Trajectories × 5 Seeds)
-Evaluated under illustrative cost assumptions ($C_{\text{sched}} = \$10{,}000$, $C_{\text{fail}} = \$100{,}000$, $C_{\text{waste}} = \$0$, 10-cycle MRO scheduling lead time; nested 5-fold validation tuning with zero leakage):
+Evaluated under illustrative cost assumptions ($C_{\text{sched}} = \$10{,}000$, $C_{\text{fail}} = \$100{,}000$, $C_{\text{waste}} = \$0$, 10-cycle MRO scheduling lead time; all thresholds `T, h, τ` tuned on validation folds only — cross-seed std reflects model variation across the same 100 engines, while engine-level paired bootstrap 95% CIs capture engine sampling variation):
 
 | Maintenance Policy | Renewal Cost / Cycle ($) | Unplanned Failures (/100) | Avg Wasted Life (Cycles) | vs. RUL Threshold |
 | :--- | :---: | :---: | :---: | :---: |

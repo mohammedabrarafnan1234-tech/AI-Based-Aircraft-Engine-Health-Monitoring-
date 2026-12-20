@@ -101,7 +101,7 @@ def generate_pdf_report(
     output_pdf_path: str = "reports/Progress_Report_4.pdf",
 ):
     os.makedirs(os.path.dirname(output_pdf_path), exist_ok=True)
-    doc = SimpleDocTemplate(output_pdf_path, pagesize=letter, leftMargin=54, rightMargin=54, topMargin=52, bottomMargin=50)
+    doc = SimpleDocTemplate(output_pdf_path, pagesize=letter, leftMargin=54, rightMargin=54, topMargin=48, bottomMargin=46)
     s = get_styles()
     story = []
 
@@ -145,13 +145,13 @@ def generate_pdf_report(
     # SECTION 1: TASK STATUS
     story.append(Paragraph("1. Status Update: Sprint 4 Tasks Against Project Plan", s["h1"]))
     story.append(Paragraph(
-        "<b>Overall status vs. plan:</b> On track. All planned Sprint 4 tasks (4.1–4.5) have been executed and verified across 5-fold CV and 5 random seeds with zero leakage, supported by a working FastAPI prototype, Docker setup, saved pytest evidence, and GitHub Actions CI.", s["body"]
+        "<b>Overall status vs. plan:</b> On track. All planned Sprint 4 tasks (4.1–4.5) have been executed and verified across 5-fold CV and 5 random seeds with all thresholds tuned on validation folds only, supported by a working FastAPI prototype, Docker setup, saved pytest evidence, and green GitHub Actions CI.", s["body"]
     ))
     status_rows = [
         [Paragraph("ID", s["table_header"]), Paragraph("Planned Sprint 4 Task", s["table_header"]), Paragraph("Status", s["table_header"]), Paragraph("Verified Technical Outcomes & Evidence", s["table_header"])],
         [Paragraph("<b>4.1</b>", s["table_cell_bold"]), Paragraph("Out-of-fold predictions & conformal calibration of σ", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Trained 25 default W=30 LSTMs (5 engine-disjoint folds × 5 seeds, 50-pass MC Dropout). Fitted split conformal quantiles on interior non-clipped windows (1 &lt; μ &lt; 124, σ ≥ 1.0). Nested OOF 90% coverage: 48.2% → 89.8%; FD001 test fleet: 3-way split (64/16/20) is better calibrated at 94.0% [89–98] (86.0% [79–92] at 80%), while OOF-fit over-covers at 96.0% [91–99] (91.0% [85–96] at 80%).", s["table_cell"])],
         [Paragraph("<b>4.2</b>", s["table_cell_bold"]), Paragraph("Renewal-cost model & decision rule derivation", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Formulated renewal cost per operating cycle (ΣC<sub>i</sub> / ΣU<sub>i</sub>) with conservative 10-cycle lead-time accounting (illustrative $10k planned, $100k failure). Derived single-step marginal renewal threshold τ<sub>renewal</sub>* = 0.0054 vs. myopic 0.100, and diagnosed the ~66–83× gap vs. tuned cumulative-risk τ* (0.355 mean / 0.45 Fold 0).", s["table_cell"])],
-        [Paragraph("<b>4.3</b>", s["table_cell_bold"]), Paragraph("Full run-to-failure policy simulation (5 seeds)", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Replayed 100 full OOF trajectories with nested 5-fold validation tuning (zero leakage). At 10× ratio: Calibrated Unc.-Aware $56.86 ± $3.21 vs. Raw Unc.-Aware $57.29 ± $2.70 (calibration did not reduce decision cost once τ is tuned), both beating RUL Threshold ($69.41 ± $18.56) and Fixed PM ($91.27); Oracle $50.94.", s["table_cell"])],
+        [Paragraph("<b>4.3</b>", s["table_cell_bold"]), Paragraph("Full run-to-failure policy simulation (5 seeds)", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Replayed 100 full OOF trajectories with all thresholds (T, h, τ) tuned on validation folds only. At 10× ratio: Calibrated Unc.-Aware $56.86 ± $3.21 vs. Raw Unc.-Aware $57.29 ± $2.70 (calibration did not reduce decision cost once τ is tuned), both beating RUL Threshold ($69.41 ± $18.56) and Fixed PM ($91.27); Oracle $50.94.", s["table_cell"])],
         [Paragraph("<b>4.4</b>", s["table_cell_bold"]), Paragraph("Cost-ratio & wasted-life sensitivity + paired CIs", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Swept C<sub>fail</sub>/C<sub>sched</sub> in {2, 3, 5, 10, 15, 20, 30, 50} and C<sub>waste</sub> in {$0–$200}/cyc with paired seed diffs and engine-level bootstrap 95% CIs. Lower mean cost at every ratio (4/5 seeds); clearer separation from ~5× onward (−$5.17/cyc, CI [−7.98, −2.51]).", s["table_cell"])],
         [Paragraph("<b>4.5</b>", s["table_cell_bold"]), Paragraph("Report 4, charts, API prototype & CI evidence", s["table_cell"]), Paragraph("<font color='#16A34A'><b>Done</b></font>", s["table_cell_bold"]), Paragraph("Compiled Progress Report 4 (5 figures), packaged champion artifact (models/champion_lstm_w30/), FastAPI /health & /predict (3.97 ms mean / 4.52 ms p95 over 30 in-process TestClient requests on Apple M4 CPU, excl. TCP overhead), Dockerfile, verbatim pytest -q (results/pytest_sprint4_output.txt: 7 passed), and green CI (<a href='https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-/actions/workflows/ci.yml' color='#0D5C75'><u>GitHub Actions CI</u></a>). LinkedIn update: kept outside PDF (link to be added upon publication).", s["table_cell"])],
     ]
@@ -208,6 +208,7 @@ def generate_pdf_report(
     story.append(Paragraph("4. Full Run-to-Failure Policy Simulation (Task 4.3)", s["h1"]))
     story.append(Paragraph(
         "Because the 100 C-MAPSS test engines stop before failure, policies are replayed cycle-by-cycle on all <b>100 full FD001 training trajectories</b> using out-of-fold predictions across 5 seeds. For every held-out fold k (20 engines), conformal scale c<sub>90</sub> and policy thresholds (T, h, τ) are fitted strictly on the other 4 folds (80 engines) and evaluated frozen on fold k. "
+        "<b>Sources of Variance:</b> Because the 5 seeds reuse the same 100 engines, the cross-seed standard deviation reflects model and initialization variation rather than engine sampling variation; the engine-level paired bootstrap 95% CIs capture that second source of uncertainty, which is why both metrics are reported. "
         "<b>Plain Finding on Calibration vs. Decision Cost:</b> Once τ is tuned on validation, <b>calibrating σ did NOT meaningfully improve decision cost</b>: calibrated σ achieved <b>$56.86 ± $3.21/cyc</b> vs. raw σ at <b>$57.29 ± $2.70/cyc</b>—a paired difference of only <b>−$0.43 ± $2.24/cyc</b> (engine-level bootstrap 95% CI <b>[−$2.44, +$0.59]</b>, straddling zero). Under the untuned closed-form rule (τ = 0.0054), calibration actually <b>worsened</b> cost ($65.85 vs. $57.35 raw) due to excessive early waste (54.4 vs. 28.8 cycles), despite eliminating failures (0.0/100). Thus, the <b>18.1% cost reduction</b> over RUL Threshold ($69.41/cyc) comes from incorporating predictive uncertainty σ at all—since tuning τ absorbs a global scale factor—not from conformal scaling. Calibration nevertheless remains essential for trustworthy coverage reporting and interpretable probabilities when historical failure data are unavailable to tune τ.", s["body"]
     ))
 
@@ -239,25 +240,25 @@ def generate_pdf_report(
             Paragraph(f"{rel:+.1f}%", st),
         ])
     story.append(KeepTogether([
-        make_styled_table(pol_rows, [168, 86, 70, 72, 54, 54], pad=2.1),
+        make_styled_table(pol_rows, [168, 86, 70, 72, 54, 54], pad=1.8),
         Paragraph("<i>Table 2: Out-of-sample policy comparison on 100 full FD001 trajectories (5-seed mean ± pop. std, ddof=0; illustrative 10× ratio, conservative 10-cycle lead time). Paired Cal vs. Raw (τ tuned): −$0.43 ± $2.24/cyc, bootstrap 95% CI [−2.44, +0.59].</i>", s["meta"]),
-        Spacer(1, 3),
+        Spacer(1, 2),
     ]))
 
     pol_chart = "results/sprint4_charts/policy_comparison_bar.png"
     if os.path.exists(pol_chart):
         story.append(KeepTogether([
-            RLImage(pol_chart, width=5.25 * inch, height=1.84 * inch),
+            RLImage(pol_chart, width=4.80 * inch, height=1.68 * inch),
             Paragraph("<b>Figure 2:</b> Out-of-sample renewal cost per operating cycle (A), unplanned failures (B), and average wasted life (C) across policies over 5 seeds.", s["meta"]),
-            Spacer(1, 2.5),
+            Spacer(1, 2),
         ]))
 
     tau_chart = "results/sprint4_charts/cost_vs_tau_diagnostic.png"
     if os.path.exists(tau_chart):
         story.append(KeepTogether([
-            RLImage(tau_chart, width=5.25 * inch, height=1.82 * inch),
+            RLImage(tau_chart, width=4.80 * inch, height=1.66 * inch),
             Paragraph("<b>Figure 3:</b> Diagnostic Cost vs. Threshold τ on cumulative P(RUL ≤ 10) for raw vs. calibrated σ (Panel A) and waste-vs-failure trade-off (Panel B), marking τ<sub>renewal</sub>*=0.0054, τ<sub>myopic</sub>=0.10, and validation-tuned mean τ*=0.355.", s["meta"]),
-            Spacer(1, 2.5),
+            Spacer(1, 2),
         ]))
 
     # SECTION 5: SENSITIVITY ANALYSIS WITH PAIRED CIs
@@ -321,7 +322,7 @@ def generate_pdf_report(
     sec7 = [
         Paragraph("7. Engineering Prototype Evidence, Limitations & Sprint 5 Plan", s["h1"]),
         Paragraph(
-            f"<b>Engineering Prototype & Saved Evidence:</b> Packaged the leak-free 64/16/20 champion artifact (<font face='Courier' size='7.2'>models/champion_lstm_w30/</font> with <font face='Courier' size='7.2'>MODEL_CARD.md</font>), implemented a FastAPI service (<font face='Courier' size='7.2'>api/main.py</font>: <font face='Courier' size='7.2'>/health</font> and <font face='Courier' size='7.2'>/predict</font> with Dropout-only MC inference keeping BatchNorm1d frozen in eval mode), and benchmarked latency via <font face='Courier' size='7.2'>scripts/benchmark_api.py</font> → <b>{api_mean:.2f} ms mean / {api_p95:.2f} ms p95</b> across <b>30 sequential POST requests</b> (after 3 warmup calls, 50 MC passes/request) on <b>Apple M4 CPU (arm64)</b> using in-process FastAPI <font face='Courier' size='7.2'>TestClient</font> (includes FastAPI routing and Pydantic JSON serialization; excludes external TCP/network HTTP overhead; model-only forward pass 2.55 ms; saved in <font face='Courier' size='7.2'>results/api_latency_benchmark.json</font>). Added <font face='Courier' size='7.2'>Dockerfile</font>, <font face='Courier' size='7.2'>docker-compose.yml</font>, <font face='Courier' size='7.2'>Makefile</font>, verbatim <font face='Courier' size='7.2'>pytest -q</font> output showing <b>7 passed</b> (<font face='Courier' size='7.2'>results/pytest_sprint4_output.txt</font>), and a verifiable green GitHub Actions CI workflow (<a href='https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-/actions/workflows/ci.yml' color='#0D5C75'><u>github.com/.../actions/workflows/ci.yml</u></a>; live badge in <font face='Courier' size='7.2'>README.md</font>).", s["body"]
+            f"<b>Engineering Prototype & Saved Evidence:</b> Packaged the leak-free 64/16/20 champion artifact (<font face='Courier' size='7.2'>models/champion_lstm_w30/</font> with <font face='Courier' size='7.2'>MODEL_CARD.md</font>), implemented a FastAPI service (<font face='Courier' size='7.2'>api/main.py</font>: <font face='Courier' size='7.2'>/health</font> and <font face='Courier' size='7.2'>/predict</font> with Dropout-only MC inference keeping BatchNorm1d frozen in eval mode), and benchmarked latency via <font face='Courier' size='7.2'>scripts/benchmark_api.py</font> → <b>{api_mean:.2f} ms mean / {api_p95:.2f} ms p95</b> across <b>30 sequential POST requests</b> (after 3 warmup calls, 50 MC passes/request) on <b>Apple M4 CPU (arm64)</b> using in-process FastAPI <font face='Courier' size='7.2'>TestClient</font> (includes FastAPI routing and Pydantic JSON serialization; excludes external TCP/network HTTP overhead; model-only forward pass 2.55 ms; saved in <font face='Courier' size='7.2'>results/api_latency_benchmark.json</font>). Added <font face='Courier' size='7.2'>Dockerfile</font>, <font face='Courier' size='7.2'>docker-compose.yml</font>, <font face='Courier' size='7.2'>Makefile</font>, verbatim <font face='Courier' size='7.2'>pytest -q</font> output showing <b>7 passed</b> (<font face='Courier' size='7.2'>results/pytest_sprint4_output.txt</font>), and a verifiable green GitHub Actions CI workflow (live badge in <font face='Courier' size='7.2'>README.md</font>): <a href='https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-/actions/workflows/ci.yml' color='#0D5C75'><u>https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-/actions/workflows/ci.yml</u></a>.", s["body"]
         ),
         Paragraph("<b>Limitations:</b>", s["h2"]),
         Paragraph("• <b>Single Subset & Single Model Architecture:</b> All Sprint 4 calibration and policy simulations evaluate <b>FD001 only</b> (single sea-level regime, single HPC fault) using <b>one model</b> (default W = 30 Stacked LSTM); multi-regime conformal calibration (FD002/FD004) has not yet been tested.", s["bullet"]),
