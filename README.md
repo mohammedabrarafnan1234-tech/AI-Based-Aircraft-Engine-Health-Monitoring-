@@ -1,5 +1,7 @@
 # AI-Based Aircraft Engine Health Monitoring and Cost-Aware Maintenance Decision Support Using Remaining Useful Life Estimation
 
+[![CI — Pipeline & API Tests](https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-/actions/workflows/ci.yml/badge.svg)](https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-/actions/workflows/ci.yml)
+
 **University of Europe for Applied Sciences — M.Sc. Data Science Capstone Project (2026/2027)**  
 **Student:** Mohammed Abrar (Matriculation No. 97193111)  
 **Supervisor:** Dr. Humera Noor  
@@ -308,9 +310,10 @@ Evaluated under illustrative cost assumptions ($C_{\text{sched}} = \$10{,}000$, 
 | **Uncertainty-Aware — Calibrated $\sigma$ ($\tau$ tuned)** | **$56.86 ± $3.21** | **0.4 ± 0.5** | **24.0 ± 2.8** | **-18.1%** |
 | Oracle (Lower Bound, $t = L - 10$) | $50.94 ± $0.00 | 0.0 ± 0.0 | 10.0 ± 0.0 | -26.6% |
 
+- **Calibration Accuracy on Test:** The separate 3-way split (64/16/20) is better calibrated on FD001 test (94.0% `[89–98%]` at 90%; 86.0% `[79–92%]` at 80%; 52.0% `[42–62%]` at 50%; width `22.4 → 43.0` [1.92×]) than OOF-fit conformal, which over-covers on test (96.0% `[91–99%]` at 90%; 91.0% `[85–96%]` at 80%; width `21.7 → 46.7` [2.15×]).
 - **Calibration vs. Decision Cost (Honest Finding):** With $\tau$ tuned, calibrated $\sigma$ (`$56.86`) and raw $\sigma$ (`$57.29`) differ by only `-$0.43 ± $2.24/cyc` (engine-level bootstrap 95% CI `[-2.44, +0.59]`, straddling zero), and under fixed $\tau = 0.0054$ calibration increased cost (`$65.85` vs `$57.35`). The **18.1% saving** over RUL Threshold comes from incorporating $\sigma$ at all, not from calibrating it; calibration remains essential for trustworthy coverage intervals and risk probabilities when $\tau$ cannot be tuned.
 - **Sensitivity & Paired Statistics:** Validation-tuned Uncertainty-Aware achieves **lower mean cost at every tested ratio (2×–50×, winning 4/5 seeds)**, with modest margin at 2× (`-$0.99/cyc`) and **clearly substantial separation from ~5× onward** (`-$5.17/cyc`, CI `[-7.98, -2.51]`, reaching `-$69.86/cyc` at 50×).
-- **FastAPI Serving Prototype & Evidence:** Packaged the leak-free 64/16/20 champion artifact (`models/champion_lstm_w30/`) behind a FastAPI `/health` & `/predict` service running 50-pass Dropout-only MC inference at **3.97 ms mean / 4.52 ms p95 latency** (`scripts/benchmark_api.py`), verified by verbatim `pytest -q` output (`results/pytest_sprint4_output.txt`: **7 passed**) and GitHub Actions CI.
+- **FastAPI Serving Prototype & Evidence:** Packaged the leak-free 64/16/20 champion artifact (`models/champion_lstm_w30/`) behind a FastAPI `/health` & `/predict` service running 50-pass Dropout-only MC inference at **3.97 ms mean / 4.52 ms p95** across 30 sequential in-process `TestClient` requests (after 3 warmups) on Apple M4 CPU (arm64; includes routing & JSON serialization, excludes external TCP/HTTP network overhead; model-only `2.55 ms`; `scripts/benchmark_api.py`), verified by verbatim `pytest -q` (`results/pytest_sprint4_output.txt`: **7 passed**) and [GitHub Actions CI](https://github.com/mohammedabrarafnan1234-tech/AI-Based-Aircraft-Engine-Health-Monitoring-/actions/workflows/ci.yml).
 
 ---
 
